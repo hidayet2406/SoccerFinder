@@ -51,7 +51,7 @@ export default function CompleteProfilePage() {
         const savedName = data?.full_name?.trim() || metadataName;
         setFullName(savedName);
         setPhone(data?.phone || '');
-        if (savedName && data?.phone?.trim()) router.replace('/profile');
+        if (savedName && data?.phone?.trim()) router.replace('/');
       } catch {
         setError(copy.error);
       } finally {
@@ -76,7 +76,7 @@ export default function CompleteProfilePage() {
         setError(result.error || copy.error);
         return;
       }
-      router.replace('/profile');
+      router.replace('/');
       router.refresh();
     } catch {
       setError(copy.error);
