@@ -26,9 +26,9 @@ export default function ProfilePage() {
   const router = useRouter();
   const { user, authLoading, supabaseReady, signOut, lang } = useApp();
   const copy = {
-    az: { cabinet: 'Şəxsi Kabinet', edit: 'Profili redaktə et', name: 'Ad və soyad', phone: 'Telefon', district: 'Rayon', position: 'Mövqe', save: 'Yadda saxla', saving: 'Saxlanılır...', incoming: 'Gələn qoşulma sorğuları', mine: 'Mənim yaratdığım oyunlar', sent: 'Göndərdiyim sorğular' },
-    en: { cabinet: 'My Account', edit: 'Edit profile', name: 'Full name', phone: 'Phone', district: 'District', position: 'Position', save: 'Save changes', saving: 'Saving...', incoming: 'Incoming join requests', mine: 'Matches I created', sent: 'Requests I sent' },
-    ru: { cabinet: 'Личный кабинет', edit: 'Редактировать профиль', name: 'Имя и фамилия', phone: 'Телефон', district: 'Район', position: 'Позиция', save: 'Сохранить', saving: 'Сохранение...', incoming: 'Входящие заявки', mine: 'Созданные мной матчи', sent: 'Мои заявки' },
+    az: { cabinet: 'Şəxsi Kabinet', edit: 'Profili redaktə et', editButton: 'Redaktə et', save: 'Yadda saxla', name: 'Ad və soyad', phone: 'Telefon', district: 'Rayon', position: 'Mövqe', saving: 'Saxlanılır...', incoming: 'Gələn qoşulma sorğuları', mine: 'Mənim yaratdığım oyunlar', sent: 'Göndərdiyim sorğular' },
+    en: { cabinet: 'My Account', edit: 'Edit profile', editButton: 'Edit', save: 'Save changes', name: 'Full name', phone: 'Phone', district: 'District', position: 'Position', saving: 'Saving...', incoming: 'Incoming join requests', mine: 'Matches I created', sent: 'Requests I sent' },
+    ru: { cabinet: 'Личный кабинет', edit: 'Редактировать профиль', editButton: 'Изменить', save: 'Сохранить', name: 'Имя и фамилия', phone: 'Телефон', district: 'Район', position: 'Позиция', saving: 'Сохранение...', incoming: 'Входящие заявки', mine: 'Созданные мной матчи', sent: 'Мои заявки' },
   }[lang];
 
   const [fullName, setFullName] = useState('');
@@ -36,6 +36,7 @@ export default function ProfilePage() {
   const [district, setDistrict] = useState('Nərimanov');
   const [position, setPosition] = useState<ProfilePosition>('MID');
   const [savingProfile, setSavingProfile] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
 
   const [myMatches, setMyMatches] = useState<MyMatch[]>([]);
@@ -126,6 +127,7 @@ export default function ProfilePage() {
         setProfileMsg(data.error || 'Xəta baş verdi.');
       } else {
         setProfileMsg('Profil məlumatlarınız yeniləndi!');
+        setEditingProfile(false);
       }
     } finally {
       setSavingProfile(false);
@@ -228,6 +230,7 @@ export default function ProfilePage() {
                 type="text"
                 required
                 value={fullName}
+                readOnly={!editingProfile}
                 onChange={(e) => setFullName(e.target.value)}
                 className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm"
               />
@@ -238,6 +241,7 @@ export default function ProfilePage() {
               <input
                 type="tel"
                 value={phone}
+                readOnly={!editingProfile}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+994 50 123 45 67"
                 className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm"
@@ -249,6 +253,7 @@ export default function ProfilePage() {
                 <label className="t-muted block text-xs font-semibold">{copy.district}</label>
                 <select
                   value={district}
+                  disabled={!editingProfile}
                   onChange={(e) => setDistrict(e.target.value)}
                   className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-2.5 py-2 text-sm"
                 >
@@ -261,6 +266,7 @@ export default function ProfilePage() {
                 <label className="t-muted block text-xs font-semibold">{copy.position}</label>
                 <select
                   value={position}
+                  disabled={!editingProfile}
                   onChange={(e) => setPosition(e.target.value as ProfilePosition)}
                   className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-2.5 py-2 text-sm"
                 >
@@ -278,13 +284,15 @@ export default function ProfilePage() {
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={savingProfile}
-              className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold"
-            >
-              {savingProfile ? copy.saving : copy.save}
-            </button>
+            {editingProfile ? (
+              <button type="submit" disabled={savingProfile} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
+                {savingProfile ? copy.saving : copy.save}
+              </button>
+            ) : (
+              <button type="button" onClick={() => { setProfileMsg(null); setEditingProfile(true); }} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
+                {copy.editButton}
+              </button>
+            )}
           </form>
 
           {/* Right Column: Matches, Requests, Reservations */}

@@ -10,7 +10,7 @@ import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextUrl = searchParams.get('next') || '/profile';
+  const nextUrl = '/complete-profile';
   const { lang } = useApp();
   const copy = lang === 'en'
     ? { account: 'SoccerFinder account', welcome: 'Welcome back.', intro: 'Sign in to create matches, join games, and book pitches.', email: 'Email', password: 'Password', forgot: 'Forgot password?', submit: 'Sign in', loading: 'Signing in…', or: 'or', google: 'Continue with Google', noAccount: 'New to SoccerFinder?', register: 'Create an account', callback: 'Google sign-in could not be completed. Check the Supabase Google provider and callback URL settings, then try again.' }

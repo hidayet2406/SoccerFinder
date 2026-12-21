@@ -17,7 +17,7 @@ export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
   const pathname = request.nextUrl.pathname;
-  const isProtected = pathname.startsWith('/profile');
+  const isProtected = pathname.startsWith('/profile') || pathname.startsWith('/complete-profile');
 
   if (!hasValidEnv()) {
     return supabaseResponse;

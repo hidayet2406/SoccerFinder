@@ -1,0 +1,103 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Navbar } from '@/components/Navbar';
+import { useApp } from '@/components/AppProviders';
+import { createClient } from '@/lib/supabase/client';
+
+export default function CompleteProfilePage() {
+  const router = useRouter();
+  const { user, authLoading, lang } = useApp();
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const copy = lang === 'en'
+    ? { title: 'Complete your profile', intro: 'Add your name and phone number to continue.', name: 'Full name', phone: 'Phone number', save: 'Save and continue', saving: 'Saving…', error: 'Could not save your profile.' }
+    : lang === 'ru'
+      ? { title: 'Заполните профиль', intro: 'Укажите имя и номер телефона, чтобы продолжить.', name: 'Имя и фамилия', phone: 'Номер телефона', save: 'Сохранить и продолжить', saving: 'Сохраняем…', error: 'Не удалось сохранить профиль.' }
+      : { title: 'Profilinizi tamamlayın', intro: 'Davam etmək üçün adınızı və telefon nömrənizi daxil edin.', name: 'Ad və soyad', phone: 'Telefon nömrəsi', save: 'Yadda saxla və davam et', saving: 'Saxlanılır…', error: 'Profil yadda saxlanmadı.' };
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      router.replace('/login');
+      return;
+    }
+
+    const supabase = createClient();
+    if (!supabase) {
+      setError(copy.error);
+      setLoading(false);
+      return;
+    }
+
+    const metadataName = [user.user_metadata?.full_name, user.user_metadata?.name]
+      .find((value): value is string => typeof value === 'string' && value.trim().length > 0) ?? '';
+    setFullName(metadataName);
+    void supabase.from('profiles').select('full_name, phone').eq('id', user.id).maybeSingle()
+      .then(({ data, error: profileError }) => {
+        if (profileError) {
+          setError(profileError.message);
+          return;
+        }
+        const savedName = data?.full_name?.trim() || metadataName;
+        setFullName(savedName);
+        setPhone(data?.phone || '');
+        if (savedName && data?.phone?.trim()) router.replace('/profile');
+      })
+      .finally(() => setLoading(false));
+  }, [authLoading, user, router, copy.error]);
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError('');
+    setSaving(true);
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ full_name: fullName.trim(), phone: phone.trim(), district: 'Nərimanov', position: 'MID' }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setError(result.error || copy.error);
+        return;
+      }
+      router.replace('/profile');
+      router.refresh();
+    } catch {
+      setError(copy.error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <Navbar minimal />
+      <main className="hero-atmosphere flex min-h-[calc(100vh-65px)] items-center justify-center px-4 py-14">
+        <form onSubmit={handleSubmit} className="surface-card w-full max-w-md space-y-5 rounded-3xl p-7 sm:p-8">
+          <div>
+            <h1 className="t-ink text-2xl font-extrabold">{copy.title}</h1>
+            <p className="t-muted mt-2 text-sm">{copy.intro}</p>
+          </div>
+          <label className="t-muted block text-sm font-semibold">
+            {copy.name}
+            <input required minLength={2} maxLength={80} value={fullName} onChange={(event) => setFullName(event.target.value)} className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3 py-2.5" />
+          </label>
+          <label className="t-muted block text-sm font-semibold">
+            {copy.phone}
+            <input required type="tel" maxLength={25} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+994 50 123 45 67" className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3 py-2.5" />
+          </label>
+          {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-500">{error}</p>}
+          <button disabled={loading || saving || !user} className="btn-fill btn-fill-emerald w-full rounded-full py-3 text-sm font-semibold">
+            {saving ? copy.saving : copy.save}
+          </button>
+        </form>
+      </main>
+    </>
+  );
+}

@@ -60,7 +60,7 @@ export default function RegisterPage() {
     }
 
     if (data.session) {
-      router.push('/profile');
+      router.push('/complete-profile');
       router.refresh();
     } else {
       setSuccess(
