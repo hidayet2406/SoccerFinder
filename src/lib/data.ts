@@ -15,6 +15,9 @@ function mapDbMatchToItem(row: Record<string, unknown>): MatchItem {
     role: (['gk', 'def', 'fwd', 'player'].includes(String(row.needed_role))
       ? String(row.needed_role)
       : 'player') as MatchItem['role'],
+    roles: Array.isArray(row.needed_roles)
+      ? row.needed_roles.filter((role): role is MatchItem['role'] => ['gk', 'def', 'fwd', 'player'].includes(String(role)))
+      : undefined,
     price: Number(row.price_per_player ?? 12),
     urgent: Boolean(row.is_urgent),
     filled: Number(row.filled_players ?? 0),

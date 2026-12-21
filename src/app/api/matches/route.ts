@@ -84,8 +84,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const { venue, district, format, role, time, price, urgent, day, pitch_id } = parsed.data;
+  const { venue, district, format, role, roles, needed_count, time, price, urgent, day, pitch_id } = parsed.data;
   const maxPlayers = format === '5v5' ? 10 : format === '7v7' ? 14 : 12;
+  if (needed_count >= maxPlayers) {
+    return NextResponse.json({ error: 'Axtarılan oyunçu sayı formatın maksimum tutumundan az olmalıdır.' }, { status: 400 });
+  }
 
   const { data: profile } = await supabase
     .from('profiles')
@@ -108,9 +111,10 @@ export async function POST(request: Request) {
       day_label: day,
       format,
       needed_role: role,
-      needed_count: 1,
+      needed_roles: roles,
+      needed_count,
       max_players: maxPlayers,
-      filled_players: maxPlayers - 1,
+      filled_players: maxPlayers - needed_count,
       price_per_player: price,
       is_urgent: urgent,
       status: 'open',
@@ -138,6 +142,8 @@ export async function POST(request: Request) {
         time: data.start_time,
         format: data.format,
         role: data.needed_role,
+        roles: data.needed_roles ?? [data.needed_role],
+        needed_count: data.needed_count,
         price: data.price_per_player,
         urgent: data.is_urgent,
         filled: data.filled_players,

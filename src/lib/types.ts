@@ -14,6 +14,7 @@ export interface MatchItem {
   time: string;
   format: MatchFormat;
   role: 'gk' | 'def' | 'fwd' | 'player';
+  roles?: Array<'gk' | 'def' | 'fwd' | 'player'>;
   price: number;
   urgent: boolean;
   filled: number;
