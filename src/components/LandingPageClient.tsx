@@ -55,9 +55,10 @@ export function LandingPageClient({
   const [createVenue, setCreateVenue] = useState('');
   const [createDistrict, setCreateDistrict] = useState('');
   const [createFormat, setCreateFormat] = useState<MatchFormat>('6v6');
-  const [createRole, setCreateRole] = useState<'gk' | 'def' | 'fwd' | 'player'>('gk');
-  const [createRoles, setCreateRoles] = useState<Array<'gk' | 'def' | 'fwd' | 'player'>>(['gk']);
   const [createNeededCount, setCreateNeededCount] = useState('1');
+  const [createRoleCounts, setCreateRoleCounts] = useState<Record<'gk' | 'def' | 'fwd' | 'player', number>>({ gk: 1, def: 0, fwd: 0, player: 0 });
+  const createRoles = (['gk', 'def', 'fwd', 'player'] as const).filter((role) => createRoleCounts[role] > 0);
+  const createRole = createRoles[0] ?? 'gk';
   const [createTime, setCreateTime] = useState('21:30');
   const [createPrice, setCreatePrice] = useState('12');
   const [createUrgent, setCreateUrgent] = useState(true);
@@ -246,6 +247,15 @@ export function LandingPageClient({
       setCreateFeedback(t.state_error);
       return;
     }
+    const allocatedCount = Object.values(createRoleCounts).reduce((sum, count) => sum + count, 0);
+    if (allocatedCount !== Number(createNeededCount)) {
+      setCreateFeedback(lang === 'en'
+        ? 'The position counts must add up to the total players needed.'
+        : lang === 'ru'
+          ? 'Сумма игроков по позициям должна совпадать с общим количеством.'
+          : 'Mövqələr üzrə oyunçu sayı ümumi sayla eyni olmalıdır.');
+      return;
+    }
 
     setCreateFeedback(null);
     setCreateState('loading');
@@ -255,7 +265,7 @@ export function LandingPageClient({
       district: createDistrict.trim() || 'Bakı',
       format: createFormat,
       role: createRole,
-      roles: createRoles,
+      role_counts: createRoleCounts,
       needed_count: Number(createNeededCount),
       time: createTime.trim(),
       price: Number(createPrice) || 12,
@@ -307,6 +317,7 @@ export function LandingPageClient({
         format: createFormat,
         role: createRole,
         roles: createRoles,
+        roleCounts: createRoleCounts,
         price: payload.price,
         urgent: createUrgent,
         filled: max - Number(createNeededCount),
@@ -599,7 +610,7 @@ export function LandingPageClient({
                         {t[m.day]} · {m.time}
                       </span>
                       <span className="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-500">
-                        {isFull ? t.roster_full : `${openSlots} · ${(m.roles?.length ? m.roles : [m.role]).map((role) => roleLabel(lang, role)).join(', ')}`}
+                        {isFull ? t.roster_full : `${openSlots} · ${(m.roles?.length ? m.roles : [m.role]).map((role) => `${roleLabel(lang, role)}${m.roleCounts?.[role] ? ` (${m.roleCounts[role]})` : ''}`).join(', ')}`}
                       </span>
                     </div>
 
@@ -1036,30 +1047,6 @@ export function LandingPageClient({
                   <option value="7v7">7v7</option>
                 </select>
               </div>
-              <div className="col-span-2 sm:col-span-4">
-                <label className="t-muted block text-xs font-semibold">{t.field_needed_pos}</label>
-                <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {(['gk', 'def', 'fwd', 'player'] as const).map((role) => {
-                    const checked = createRoles.includes(role);
-                    return (
-                      <label key={role} className={`t-bg-soft t-border t-ink flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2.5 text-xs ${checked ? 'border-emerald-500 ring-1 ring-emerald-500/30' : ''}`}>
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => {
-                            const next = checked ? createRoles.filter((item) => item !== role) : [...createRoles, role];
-                            if (next.length === 0) return;
-                            setCreateRoles(next);
-                            setCreateRole(next[0]);
-                          }}
-                          className="accent-emerald-500"
-                        />
-                        {roleLabel(lang, role)}
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
               <div className="col-span-1 sm:col-span-2">
                 <label htmlFor="createNeededCount" className="t-muted block text-xs font-semibold">
                   {lang === 'en' ? 'Players needed' : lang === 'ru' ? 'Сколько игроков нужно' : 'Lazım olan oyunçu sayı'}
@@ -1071,9 +1058,38 @@ export function LandingPageClient({
                   min={1}
                   max={(createFormat === '5v5' ? 10 : createFormat === '7v7' ? 14 : 12) - 1}
                   value={createNeededCount}
-                  onChange={(event) => setCreateNeededCount(event.target.value)}
+                  onChange={(event) => {
+                    const nextTotal = Math.max(1, Number(event.target.value) || 1);
+                    setCreateNeededCount(String(nextTotal));
+                    setCreateRoleCounts((counts) => {
+                      const others = Object.entries(counts).filter(([role]) => role !== createRole).reduce((sum, [, count]) => sum + count, 0);
+                      return { ...counts, [createRole]: Math.max(0, nextTotal - others) };
+                    });
+                  }}
                   className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
                 />
+              </div>
+              <div className="col-span-2 sm:col-span-4">
+                <label className="t-muted block text-xs font-semibold">{t.field_needed_pos}</label>
+                <div className="mt-1.5 space-y-2">
+                  {(['gk', 'def', 'fwd', 'player'] as const).map((role) => (
+                    <label key={role} className="t-bg-soft t-border t-ink flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-sm">
+                      <span>{roleLabel(lang, role)}</span>
+                      <input
+                        aria-label={`${roleLabel(lang, role)} ${lang === 'en' ? 'count' : lang === 'ru' ? 'количество' : 'sayı'}`}
+                        type="number"
+                        min={0}
+                        max={Number(createNeededCount) || 1}
+                        value={createRoleCounts[role]}
+                        onChange={(event) => setCreateRoleCounts((counts) => ({ ...counts, [role]: Math.max(0, Number(event.target.value) || 0) }))}
+                        className="t-bg-soft t-border t-ink w-20 rounded-lg border px-2 py-1.5 text-right tabular-nums"
+                      />
+                    </label>
+                  ))}
+                  <p className="t-muted text-xs">
+                    {lang === 'en' ? 'Allocated' : lang === 'ru' ? 'Распределено' : 'Bölüşdürülüb'}: {Object.values(createRoleCounts).reduce((sum, count) => sum + count, 0)} / {createNeededCount}
+                  </p>
+                </div>
               </div>
               <div>
                 <label htmlFor="createTime" className="t-muted block text-xs font-semibold">

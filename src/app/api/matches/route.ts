@@ -84,8 +84,13 @@ export async function POST(request: Request) {
     );
   }
 
-  const { venue, district, format, role, roles, needed_count, time, price, urgent, day, pitch_id } = parsed.data;
+  const { venue, district, format, role_counts, needed_count, time, price, urgent, day, pitch_id } = parsed.data;
   const maxPlayers = format === '5v5' ? 10 : format === '7v7' ? 14 : 12;
+  const roles = (Object.keys(role_counts) as Array<keyof typeof role_counts>).filter((key) => role_counts[key] > 0);
+  const allocatedPlayers = Object.values(role_counts).reduce((sum, count) => sum + count, 0);
+  if (allocatedPlayers !== needed_count) {
+    return NextResponse.json({ error: 'Oyunçu sayı mövqelər üzrə bölgü ilə eyni olmalıdır.' }, { status: 400 });
+  }
   if (needed_count >= maxPlayers) {
     return NextResponse.json({ error: 'Axtarılan oyunçu sayı formatın maksimum tutumundan az olmalıdır.' }, { status: 400 });
   }
@@ -110,8 +115,9 @@ export async function POST(request: Request) {
       start_time: time,
       day_label: day,
       format,
-      needed_role: role,
+      needed_role: roles[0],
       needed_roles: roles,
+      needed_role_counts: role_counts,
       needed_count,
       max_players: maxPlayers,
       filled_players: maxPlayers - needed_count,
@@ -120,7 +126,12 @@ export async function POST(request: Request) {
       status: 'open',
       amenities: ['4G Süni Ot', 'LED'],
       organizer_id: user.id,
-      organizer_name: profile?.full_name || user.email?.split('@')[0] || 'Kapitan',
+      organizer_name:
+        profile?.full_name?.trim() ||
+        (typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()) ||
+        (typeof user.user_metadata?.name === 'string' && user.user_metadata.name.trim()) ||
+        user.email?.split('@')[0] ||
+        'Kapitan',
       organizer_rating: `${Number(profile?.rating ?? 5.0).toFixed(1)} ★`,
     })
     .select('*')
@@ -143,6 +154,7 @@ export async function POST(request: Request) {
         format: data.format,
         role: data.needed_role,
         roles: data.needed_roles ?? [data.needed_role],
+        roleCounts: data.needed_role_counts ?? {},
         needed_count: data.needed_count,
         price: data.price_per_player,
         urgent: data.is_urgent,

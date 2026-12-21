@@ -74,5 +74,13 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  const { error: matchesError } = await supabase
+    .from('matches')
+    .update({ organizer_name: data.full_name })
+    .eq('organizer_id', user.id);
+  if (matchesError) {
+    return NextResponse.json({ error: matchesError.message }, { status: 400 });
+  }
+
   return NextResponse.json({ profile: data });
 }

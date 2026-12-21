@@ -15,6 +15,7 @@ export interface MatchItem {
   format: MatchFormat;
   role: 'gk' | 'def' | 'fwd' | 'player';
   roles?: Array<'gk' | 'def' | 'fwd' | 'player'>;
+  roleCounts?: Partial<Record<'gk' | 'def' | 'fwd' | 'player', number>>;
   price: number;
   urgent: boolean;
   filled: number;

@@ -102,9 +102,10 @@ Bunu etməyin **2 yolu** var. Yeni başlayanlar üçün **Üsul A** ən asandır
 6. Yenidən **New query** klikləyin. `supabase/migrations/20261221000001_backfill_missing_profiles.sql` faylını işə salın. Bu, profil trigger-i quraşdırılmadan əvvəl yaradılmış hesablara çatışmayan profilləri əlavə edir.
 7. Yenidən **New query** klikləyin. `supabase/migrations/20261221000002_profile_table_grants.sql` faylını işə salın. Bu, daxil olmuş istifadəçilərə profil cədvəlinə lazım olan SQL icazələrini verir; sətir qaydalarını RLS siyasətləri qoruyur.
 8. Yenidən **New query** klikləyin. `supabase/migrations/20261222000001_match_required_roles.sql` faylını işə salın. Bu, oyunlar üçün tələb olunan mövqeləri saxlamaq üçün sütun əlavə edir.
-9. Yenidən **New query** klikləyin. Bu dəfə `supabase/seed.sql` faylının bütün mətnini kopyalayıb yapışdırın və **Run** klikləyin.
+9. Yenidən **New query** klikləyin. `supabase/migrations/20261222000002_role_counts_and_organizer_names.sql` faylını işə salın. Bu, mövqelər üzrə oyunçu saylarını saxlayır və mövcud elanlarda təşkilatçı adlarını profil ad-soyadı ilə yeniləyir.
+10. Yenidən **New query** klikləyin. Bu dəfə `supabase/seed.sql` faylının bütün mətnini kopyalayıb yapışdırın və **Run** klikləyin.
    - **Nə görməliyəm:** `Success. No rows returned`.
-10. Yoxlamaq üçün sol menyudan **Table Editor** bölməsinə klikləyin.
+11. Yoxlamaq üçün sol menyudan **Table Editor** bölməsinə klikləyin.
    - **Nə görməliyəm:** `matches` (6 oyun), `pitches` (6 meydança), `profiles`, `match_requests`, `reservations`, `goalkeeper_listings`, `goalkeeper_bookings`, `notifications` cədvəllərini görəcəksiniz.
 
 ### Üsul B: Supabase CLI ilə (İstəyə bağlı)
