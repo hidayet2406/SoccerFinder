@@ -1,0 +1,154 @@
+import { NextResponse } from 'next/server';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createMatchSchema } from '@/lib/validators';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { FALLBACK_MATCHES } from '@/lib/seed-data';
+
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
+  const format = searchParams.get('format');
+  const urgent = searchParams.get('urgent') === 'true';
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    const filtered = FALLBACK_MATCHES.filter((m) => {
+      const okFmt = !format || format === 'all' || m.format === format;
+      const okUrg = !urgent || m.urgent;
+      return okFmt && okUrg;
+    });
+    return NextResponse.json({ matches: filtered, source: 'fallback' });
+  }
+
+  let query = supabase
+    .from('matches')
+    .select('*')
+    .in('status', ['open', 'full'])
+    .order('is_urgent', { ascending: false })
+    .order('created_at', { ascending: false });
+
+  if (format && format !== 'all' && ['5v5', '6v6', '7v7'].includes(format)) {
+    query = query.eq('format', format);
+  }
+  if (urgent) {
+    query = query.eq('is_urgent', true);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+  return NextResponse.json({ matches: data ?? [], source: 'supabase' });
+}
+
+export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  const rl = checkRateLimit(`matches:post:${ip}`, 15, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Çox sayda sorğu göndərdiniz. Bir az sonra yenidən cəhd edin.' },
+      { status: 429 }
+    );
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: 'Supabase konfiqurasiya edilməyib.' },
+      { status: 503 }
+    );
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return NextResponse.json(
+      { error: 'Oyun yaratmaq üçün əvvəlcə hesaba daxil olun.' },
+      { status: 401 }
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Yanlış JSON formatı.' }, { status: 400 });
+  }
+
+  const parsed = createMatchSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message || 'Validasiya xətası.' },
+      { status: 400 }
+    );
+  }
+
+  const { venue, district, format, role, time, price, urgent, day, pitch_id } = parsed.data;
+  const maxPlayers = format === '5v5' ? 10 : format === '7v7' ? 14 : 12;
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('full_name, rating')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  const matchDate = new Date();
+  if (day === 'tomorrow') matchDate.setDate(matchDate.getDate() + 1);
+  const dateStr = matchDate.toISOString().slice(0, 10);
+
+  const { data, error } = await supabase
+    .from('matches')
+    .insert({
+      pitch_id: pitch_id || null,
+      venue,
+      district,
+      match_date: dateStr,
+      start_time: time,
+      day_label: day,
+      format,
+      needed_role: role,
+      needed_count: 1,
+      max_players: maxPlayers,
+      filled_players: maxPlayers - 1,
+      price_per_player: price,
+      is_urgent: urgent,
+      status: 'open',
+      amenities: ['4G Süni Ot', 'LED'],
+      organizer_id: user.id,
+      organizer_name: profile?.full_name || user.email?.split('@')[0] || 'Kapitan',
+      organizer_rating: `${Number(profile?.rating ?? 5.0).toFixed(1)} ★`,
+    })
+    .select('*')
+    .single();
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json(
+    {
+      match: {
+        id: data.id,
+        pitch_id: data.pitch_id,
+        venue: data.venue,
+        district: data.district,
+        day: data.day_label,
+        match_date: data.match_date,
+        time: data.start_time,
+        format: data.format,
+        role: data.needed_role,
+        price: data.price_per_player,
+        urgent: data.is_urgent,
+        filled: data.filled_players,
+        max: data.max_players,
+        amenities: data.amenities ?? ['4G Süni Ot', 'LED'],
+        host: data.organizer_name,
+        rating: data.organizer_rating,
+        organizer_id: data.organizer_id,
+        status: data.status,
+      },
+    },
+    { status: 201 }
+  );
+}

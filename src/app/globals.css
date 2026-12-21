@@ -1,0 +1,467 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =========================================================
+   THEME TOKENS (LIGHT = voyc.ai Airy | DARK = Obsidian Glass)
+   EXACT COPY FROM FROZEN DESIGN HTML
+========================================================== */
+:root,
+[data-theme="light"] {
+  --bg-canvas: #F8FAF9;
+  --bg-surface: #FFFFFF;
+  --bg-surface-soft: #F1F5F3;
+  --bg-nav: rgba(255, 255, 255, 0.80);
+  --bg-mega: rgba(255, 255, 255, 0.96);
+  --bg-pill-track: rgba(15, 23, 42, 0.055);
+  --bg-pill-thumb: #FFFFFF;
+  --ink: #0A1016;
+  --muted: #475569;
+  --border-crisp: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+  --emerald: #16A34A;
+  --emerald-bright: #10B981;
+  --emerald-soft: rgba(16, 185, 129, 0.11);
+  --emerald-ink: #047857;
+  --shadow-soft: 0 12px 32px -12px rgba(10, 16, 22, 0.07), 0 2px 6px -1px rgba(10, 16, 22, 0.04);
+  --shadow-elevated: 0 24px 48px -18px rgba(10, 16, 22, 0.13), 0 4px 12px -2px rgba(10, 16, 22, 0.05);
+  --hero-mask-center: rgba(248, 250, 249, 0.84);
+  --hero-mask-mid: rgba(248, 250, 249, 0.50);
+  --hero-mask-edge: rgba(248, 250, 249, 0.0);
+  --btn-ink-bg: #0A1016;
+  --btn-ink-text: #FFFFFF;
+  --btn-ink-fill: #16A34A;
+  --spotlight-color: rgba(16, 185, 129, 0.11);
+  --modal-backdrop: rgba(10, 16, 22, 0.45);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #05070B;
+  --bg-surface: rgba(11, 18, 32, 0.78);
+  --bg-surface-soft: rgba(15, 23, 42, 0.72);
+  --bg-nav: rgba(5, 7, 11, 0.76);
+  --bg-mega: rgba(11, 18, 32, 0.94);
+  --bg-pill-track: rgba(255, 255, 255, 0.06);
+  --bg-pill-thumb: rgba(255, 255, 255, 0.14);
+  --ink: #F8FAFC;
+  --muted: #94A3B8;
+  --border-crisp: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --emerald: #10B981;
+  --emerald-bright: #34D399;
+  --emerald-soft: rgba(16, 185, 129, 0.15);
+  --emerald-ink: #34D399;
+  --shadow-soft: 0 14px 36px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-elevated: 0 28px 56px -16px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --hero-mask-center: rgba(5, 7, 11, 0.80);
+  --hero-mask-mid: rgba(5, 7, 11, 0.44);
+  --hero-mask-edge: rgba(5, 7, 11, 0.0);
+  --btn-ink-bg: #F8FAFC;
+  --btn-ink-text: #05070B;
+  --btn-ink-fill: #10B981;
+  --spotlight-color: rgba(16, 185, 129, 0.18);
+  --modal-backdrop: rgba(2, 4, 8, 0.72);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  background-color: var(--bg-canvas);
+  color: var(--ink);
+  font-family: var(--font-plus-jakarta-sans), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+.tabular-nums { font-variant-numeric: tabular-nums; }
+
+.editorial-serif {
+  font-family: var(--font-instrument-serif), 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Semantic Theme Utility Classes */
+.t-ink { color: var(--ink); }
+.t-muted { color: var(--muted); }
+.t-emerald { color: var(--emerald-ink); }
+.t-bg-soft { background-color: var(--bg-surface-soft); }
+.t-border { border-color: var(--border-crisp); }
+
+.site-navbar {
+  background: var(--bg-nav);
+  border-bottom: 1px solid var(--border-crisp);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: background-color 0.35s ease, border-color 0.35s ease;
+}
+
+.surface-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-crisp);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: background-color 0.35s ease, border-color 0.28s ease, box-shadow 0.32s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Hero Atmospheric Gradient + Soft Radial Center Mask */
+.hero-atmosphere {
+  background:
+    radial-gradient(ellipse 68% 55% at 50% 0%, rgba(16, 185, 129, 0.11) 0%, transparent 72%),
+    radial-gradient(ellipse 46% 48% at 12% 55%, rgba(16, 185, 129, 0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 46% 48% at 88% 55%, rgba(16, 185, 129, 0.08) 0%, transparent 70%),
+    var(--bg-canvas);
+  transition: background 0.35s ease;
+}
+
+.hero-canvas-mask {
+  background: radial-gradient(
+    ellipse 42% 52% at 50% 48%,
+    var(--hero-mask-center) 0%,
+    var(--hero-mask-mid) 52%,
+    var(--hero-mask-edge) 84%
+  );
+}
+
+/* Floating Flank Match Pills */
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-9px); }
+}
+.float-pill-1 { animation: floatSlow 5.5s ease-in-out infinite; }
+.float-pill-2 { animation: floatSlow 6.4s ease-in-out infinite 1.2s; }
+
+/* =========================================================
+   1. MORPHING MEGA MENU (Single Shared Floating Shell)
+========================================================== */
+#megaShell {
+  position: fixed;
+  top: 74px;
+  left: 0;
+  z-index: 60;
+  background: var(--bg-mega);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-elevated);
+  border-radius: 22px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(var(--morph-x, 0px), -8px, 0) scale(0.98);
+  width: var(--morph-w, 540px);
+  height: var(--morph-h, 240px);
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.2s ease,
+    background-color 0.35s ease;
+}
+
+#megaShell.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate3d(var(--morph-x, 0px), 0px, 0) scale(1);
+}
+
+#megaContent { transition: opacity 0.18s ease; }
+
+/* =========================================================
+   2. BUTTON FILL (60 FPS Transform Sweep, High Contrast)
+========================================================== */
+.btn-fill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: color 0.3s ease, border-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+}
+
+.btn-fill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translateX(-102%);
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-fill:hover::before,
+.btn-fill:focus-visible::before {
+  transform: translateX(0%);
+}
+
+.btn-fill-ink {
+  background: var(--btn-ink-bg);
+  color: var(--btn-ink-text);
+  border: 1px solid var(--btn-ink-bg);
+}
+
+.btn-fill-ink::before {
+  background: var(--btn-ink-fill);
+}
+
+.btn-fill-ink:hover,
+.btn-fill-ink:focus-visible {
+  border-color: var(--btn-ink-fill);
+  color: #FFFFFF;
+  box-shadow: 0 12px 26px -10px rgba(16, 185, 129, 0.45);
+}
+
+.btn-fill-emerald {
+  background: #10B981;
+  color: #FFFFFF;
+  border: 1px solid #10B981;
+}
+
+.btn-fill-emerald::before {
+  background: #047857;
+}
+
+.btn-fill-emerald:hover,
+.btn-fill-emerald:focus-visible {
+  border-color: #047857;
+  color: #FFFFFF;
+  box-shadow: 0 12px 28px -8px rgba(16, 185, 129, 0.48);
+}
+
+/* =========================================================
+   3. SPRING THEME TOGGLE (Sun / Moon) & FILTER TOGGLES
+========================================================== */
+.theme-toggle-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 58px;
+  height: 30px;
+  padding: 3px 6px;
+  border-radius: 9999px;
+  background: var(--bg-pill-track);
+  border: 1px solid var(--border-crisp);
+  cursor: pointer;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.theme-toggle-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.3s ease;
+}
+
+[data-theme="dark"] .theme-toggle-thumb {
+  transform: translateX(28px);
+  background: #10B981;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+}
+
+.spring-pill-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  border-radius: 9999px;
+  background: var(--bg-pill-track);
+  border: 1px solid var(--border-crisp);
+}
+
+.spring-pill-group[data-control="language"] > button {
+  width: 38px;
+  min-width: 38px;
+  padding-left: 0;
+  padding-right: 0;
+  text-align: center;
+}
+
+.spring-pill-thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  height: calc(100% - 6px);
+  border-radius: 9999px;
+  background: var(--bg-pill-thumb);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: transform 0.38s cubic-bezier(0.34, 1.45, 0.64, 1), width 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+  pointer-events: none;
+}
+
+.spring-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  border-radius: 9999px;
+  background: rgba(100, 116, 139, 0.28);
+  transition: background-color 0.25s ease;
+  cursor: pointer;
+}
+
+.spring-switch[aria-checked="true"] {
+  background: #10B981;
+}
+
+.spring-switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.spring-switch[aria-checked="true"] .spring-switch-knob {
+  transform: translateX(20px);
+}
+
+/* =========================================================
+   4. MATCH CARDS: SPOTLIGHT + GLOW BORDER + HOVER-TO-EXPAND
+========================================================== */
+.match-card {
+  position: relative;
+  overflow: hidden;
+  --mx: 50%;
+  --my: 50%;
+}
+
+.match-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(380px circle at var(--mx) var(--my), var(--spotlight-color), transparent 70%);
+  transition: opacity 0.3s ease;
+  z-index: 0;
+}
+
+.match-card:hover::before,
+.match-card.is-pinned::before {
+  opacity: 1;
+}
+
+.match-card > * { position: relative; z-index: 1; }
+
+.match-card:hover,
+.match-card.is-pinned,
+.glow-border-active {
+  border-color: rgba(16, 185, 129, 0.62) !important;
+  box-shadow:
+    0 0 0 3px rgba(16, 185, 129, 0.14),
+    0 20px 40px -16px rgba(16, 185, 129, 0.24) !important;
+}
+
+.match-card:hover {
+  transform: translateY(-4px);
+}
+
+.expand-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.expand-inner { overflow: hidden; }
+
+.match-card.is-pinned .expand-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.match-card.is-pinned .chevron-icon {
+  transform: rotate(180deg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .match-card:hover .expand-panel {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  .match-card:hover .chevron-icon {
+    transform: rotate(180deg);
+  }
+}
+
+/* =========================================================
+   5. HOVER IMAGE REVEAL (Floating Cursor Pitch Preview)
+========================================================== */
+#pitchHoverCard {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 55;
+  width: 312px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(-999px, -999px, 0) scale(0.95);
+  transition: opacity 0.2s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#pitchHoverCard.is-visible { opacity: 1; }
+
+/* =========================================================
+   6. ACCORDION (FAQ)
+========================================================== */
+.accordion-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+}
+
+.accordion-item.is-open .accordion-body {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-inner { overflow: hidden; }
+.accordion-icon { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.accordion-item.is-open .accordion-icon { transform: rotate(45deg); }
+
+/* =========================================================
+   7. STATE / SUCCESS ANIMATIONS
+========================================================== */
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner-ring { animation: spin 0.75s linear infinite; }
+
+@keyframes drawCheck {
+  from { stroke-dashoffset: 36; }
+  to { stroke-dashoffset: 0; }
+}
+.check-path {
+  stroke-dasharray: 36;
+  stroke-dashoffset: 36;
+  animation: drawCheck 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.75); opacity: 0.3; }
+}
+.pulse-ring { animation: pulseDot 2.2s ease-in-out infinite; }
+
+.modal-overlay {
+  background: var(--modal-backdrop);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

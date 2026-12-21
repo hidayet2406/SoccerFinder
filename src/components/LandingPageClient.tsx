@@ -1,0 +1,1142 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useApp } from './AppProviders';
+import { roleLabel } from '@/lib/i18n';
+import type { LiveMetrics, MatchFormat, MatchItem, PitchItem } from '@/lib/types';
+import { Navbar } from './Navbar';
+import { HeroCanvas } from './HeroCanvas';
+
+interface LandingPageClientProps {
+  initialMatches: MatchItem[];
+  initialPitches: PitchItem[];
+  initialMetrics: LiveMetrics;
+  usingSupabase: boolean;
+}
+
+export function LandingPageClient({
+  initialMatches,
+  initialPitches,
+  initialMetrics,
+  usingSupabase,
+}: LandingPageClientProps) {
+  const { lang, t, user } = useApp();
+  const searchParams = useSearchParams();
+  const authError = searchParams.get('error');
+  const authErrorCode = searchParams.get('error_code');
+
+  const [matches, setMatches] = useState<MatchItem[]>(initialMatches);
+  const [pitches] = useState<PitchItem[]>(initialPitches);
+  const [metrics] = useState<LiveMetrics>(initialMetrics);
+
+  const [activeFormat, setActiveFormat] = useState<'all' | MatchFormat>('all');
+  const [urgentOnly, setUrgentOnly] = useState(false);
+  const [pinnedMatchId, setPinnedMatchId] = useState<string | null>(null);
+  const [openFaqIndex, setOpenFaqIndex] = useState<number>(0);
+
+  // Pitch hover preview card state
+  const [hoveredPitch, setHoveredPitch] = useState<PitchItem | null>(null);
+  const [hoverPos, setHoverPos] = useState({ x: -999, y: -999 });
+
+  // Join Modal state
+  const [joinMatch, setJoinMatch] = useState<MatchItem | null>(null);
+  const [selectedJoinRole, setSelectedJoinRole] = useState<'gk' | 'def' | 'fwd'>('gk');
+  const [joinName, setJoinName] = useState('');
+  const [joinPhone, setJoinPhone] = useState('');
+  const [joinState, setJoinState] = useState<'idle' | 'loading' | 'success'>('idle');
+  const [joinFeedback, setJoinFeedback] = useState<string | null>(null);
+
+  // Create Modal state
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createVenue, setCreateVenue] = useState('');
+  const [createDistrict, setCreateDistrict] = useState('');
+  const [createFormat, setCreateFormat] = useState<MatchFormat>('6v6');
+  const [createRole, setCreateRole] = useState<'gk' | 'def' | 'fwd' | 'player'>('gk');
+  const [createTime, setCreateTime] = useState('21:30');
+  const [createPrice, setCreatePrice] = useState('12');
+  const [createUrgent, setCreateUrgent] = useState(true);
+  const [createState, setCreateState] = useState<'idle' | 'loading' | 'success'>('idle');
+  const [createFeedback, setCreateFeedback] = useState<string | null>(null);
+
+  const formatGroupRef = useRef<HTMLDivElement | null>(null);
+  const formatThumbRef = useRef<HTMLDivElement | null>(null);
+  const pageRef = useRef<HTMLDivElement | null>(null);
+
+  // Move spring pill indicator on format toggle
+  useEffect(() => {
+    const updateThumb = () => {
+      const group = formatGroupRef.current;
+      const thumb = formatThumbRef.current;
+      if (!group || !thumb) return;
+      const active = group.querySelector(`[data-format="${activeFormat}"]`) as HTMLButtonElement | null;
+      if (!active) return;
+      thumb.style.width = `${active.offsetWidth}px`;
+      thumb.style.transform = `translateX(${active.offsetLeft - 3}px)`;
+    };
+    const raf = requestAnimationFrame(updateThumb);
+    window.addEventListener('resize', updateThumb);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updateThumb);
+    };
+  }, [activeFormat, lang]);
+
+  // GSAP ScrollReveal & Magic UI Number Ticker
+  useEffect(() => {
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      const mm = gsap.matchMedia();
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        gsap.from('.hero-stagger', {
+          y: 22,
+          opacity: 0,
+          duration: 0.72,
+          stagger: 0.09,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+        });
+
+        gsap.utils.toArray<HTMLElement>('.reveal-section').forEach((sec) => {
+          gsap.from(sec, {
+            y: 24,
+            opacity: 0,
+            duration: 0.7,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: sec,
+              start: 'top 86%',
+              once: true,
+            },
+          });
+        });
+
+        gsap.from('.how-step', {
+          y: 20,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.12,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '#beledci',
+            start: 'top 80%',
+            once: true,
+          },
+        });
+      });
+    }, pageRef);
+
+    // Number Ticker
+    const counters = document.querySelectorAll<HTMLElement>('.kpi-counter');
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target as HTMLElement;
+          const target = Number(el.dataset.target || 0);
+          const start = performance.now();
+          const dur = 1100;
+          function tick(now: number) {
+            const p = Math.min((now - start) / dur, 1);
+            el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString('en-US');
+            if (p < 1) requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+          obs.unobserve(el);
+        });
+      },
+      { threshold: 0.25 }
+    );
+    counters.forEach((c) => obs.observe(c));
+
+    return () => {
+      ctx.revert();
+      obs.disconnect();
+    };
+  }, []);
+
+  const filteredMatches = matches.filter((m) => {
+    const okFormat = activeFormat === 'all' || m.format === activeFormat;
+    const okUrgent = !urgentOnly || m.urgent;
+    return okFormat && okUrgent;
+  });
+
+  const openJoinModal = (m: MatchItem) => {
+    setJoinMatch(m);
+    setSelectedJoinRole(m.role === 'player' ? 'fwd' : m.role);
+    setJoinFeedback(null);
+    setJoinState('idle');
+    if (user?.user_metadata?.full_name) {
+      setJoinName(String(user.user_metadata.full_name));
+    }
+  };
+
+  const handleJoinSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!joinMatch) return;
+
+    if (!joinName.trim() || joinPhone.trim().length < 7) {
+      setJoinFeedback(t.state_error);
+      return;
+    }
+
+    setJoinFeedback(null);
+    setJoinState('loading');
+
+    if (usingSupabase) {
+      try {
+        const res = await fetch('/api/match-requests', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            match_id: joinMatch.id,
+            player_name: joinName.trim(),
+            player_phone: joinPhone.trim(),
+            role: selectedJoinRole,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setJoinState('idle');
+          setJoinFeedback(data.error || t.state_error);
+          return;
+        }
+        setJoinState('success');
+        setTimeout(() => {
+          setJoinName('');
+          setJoinPhone('');
+          setJoinMatch(null);
+          setJoinState('idle');
+        }, 900);
+        return;
+      } catch {
+        setJoinState('idle');
+        setJoinFeedback('Şəbəkə xətası baş verdi. Yenidən cəhd edin.');
+        return;
+      }
+    }
+
+    // Fallback demo behavior when Supabase env vars are not yet configured locally
+    setTimeout(() => {
+      setMatches((prev) =>
+        prev.map((m) =>
+          m.id === joinMatch.id && m.filled < m.max ? { ...m, filled: m.filled + 1 } : m
+        )
+      );
+      setJoinState('success');
+      setTimeout(() => {
+        setJoinName('');
+        setJoinPhone('');
+        setJoinMatch(null);
+        setJoinState('idle');
+      }, 850);
+    }, 600);
+  };
+
+  const handleCreateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!createVenue.trim() || !createTime.trim()) {
+      setCreateFeedback(t.state_error);
+      return;
+    }
+
+    setCreateFeedback(null);
+    setCreateState('loading');
+
+    const payload = {
+      venue: createVenue.trim(),
+      district: createDistrict.trim() || 'Bakı',
+      format: createFormat,
+      role: createRole,
+      time: createTime.trim(),
+      price: Number(createPrice) || 12,
+      urgent: createUrgent,
+      day: 'today' as const,
+    };
+
+    if (usingSupabase) {
+      try {
+        const res = await fetch('/api/matches', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setCreateState('idle');
+          setCreateFeedback(data.error || t.state_error);
+          return;
+        }
+        const created: MatchItem = data.match;
+        setMatches((prev) => [created, ...prev]);
+        setPinnedMatchId(created.id);
+        setCreateState('success');
+        setTimeout(() => {
+          setCreateVenue('');
+          setCreateDistrict('');
+          setCreateOpen(false);
+          setCreateState('idle');
+          document.getElementById('oyunlar')?.scrollIntoView({ behavior: 'smooth' });
+        }, 850);
+        return;
+      } catch {
+        setCreateState('idle');
+        setCreateFeedback('Şəbəkə xətası baş verdi. Yenidən cəhd edin.');
+        return;
+      }
+    }
+
+    // Fallback demo insert when Supabase env vars aren't configured yet
+    setTimeout(() => {
+      const max = createFormat === '5v5' ? 10 : createFormat === '7v7' ? 14 : 12;
+      const newMatch: MatchItem = {
+        id: `local-${Date.now()}`,
+        venue: payload.venue,
+        district: payload.district,
+        day: 'today',
+        time: payload.time,
+        format: createFormat,
+        role: createRole,
+        price: payload.price,
+        urgent: createUrgent,
+        filled: max - 1,
+        max,
+        amenities: ['4G Süni Ot', 'LED'],
+        host: 'Sən',
+        rating: '5.0 ★',
+        status: 'open',
+      };
+      setMatches((prev) => [newMatch, ...prev]);
+      setPinnedMatchId(newMatch.id);
+      setCreateState('success');
+      setTimeout(() => {
+        setCreateVenue('');
+        setCreateDistrict('');
+        setCreateOpen(false);
+        setCreateState('idle');
+        document.getElementById('oyunlar')?.scrollIntoView({ behavior: 'smooth' });
+      }, 850);
+    }, 600);
+  };
+
+  return (
+    <div ref={pageRef}>
+      <Navbar onOpenCreate={() => { setCreateFeedback(null); setCreateState('idle'); setCreateOpen(true); }} />
+      {authError && (
+        <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div role="alert" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+            {lang === 'en'
+              ? `Google sign-in failed${authErrorCode ? ` (${authErrorCode})` : ''}. Check the Supabase Google provider and OAuth callback settings, then try again.`
+              : lang === 'ru'
+                ? `Не удалось войти через Google${authErrorCode ? ` (${authErrorCode})` : ''}. Проверьте провайдера Google и callback URL в Supabase.`
+                : `Google ilə giriş alınmadı${authErrorCode ? ` (${authErrorCode})` : ''}. Supabase-də Google provider və OAuth callback parametrlərini yoxlayın.`}
+            <Link href="/login" className="ml-2 font-bold underline underline-offset-2">{lang === 'en' ? 'Try again' : lang === 'ru' ? 'Повторить' : 'Yenidən cəhd et'}</Link>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Cursor-Following Pitch Preview Card (Hover Image Reveal) */}
+      <div
+        id="pitchHoverCard"
+        className={`surface-card overflow-hidden rounded-2xl p-3.5 ${hoveredPitch ? 'is-visible' : ''}`}
+        style={{
+          transform: hoveredPitch
+            ? `translate3d(${hoverPos.x}px, ${hoverPos.y}px, 0) scale(1)`
+            : 'translate3d(-999px, -999px, 0) scale(0.95)',
+        }}
+      >
+        {hoveredPitch && (
+          <div id="pitchHoverInner">
+            <svg
+              viewBox="0 0 260 120"
+              className="w-full rounded-xl"
+              style={{ background: 'linear-gradient(135deg, #065f46 0%, #022c22 100%)' }}
+            >
+              <rect x="10" y="10" width="240" height="100" rx="6" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" />
+              <line x1="130" y1="10" x2="130" y2="110" stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" />
+              <circle cx="130" cy="60" r="18" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" />
+              <rect x="10" y="34" width="26" height="52" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" />
+              <rect x="224" y="34" width="26" height="52" fill="none" stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" />
+              <circle cx="84" cy="42" r="3.5" fill="#34D399" />
+              <circle cx="174" cy="74" r="3.5" fill="#34D399" />
+              <path d="M84 42 Q130 20 174 74" fill="none" stroke="#34D399" strokeWidth="1.5" strokeDasharray="3 3" />
+            </svg>
+            <div className="mt-3 flex items-center justify-between">
+              <span className="t-ink text-sm font-bold">{hoveredPitch.name}</span>
+              <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-500">
+                {hoveredPitch.turf}
+              </span>
+            </div>
+            <div className="t-muted mt-1 flex items-center justify-between text-xs">
+              <span>{hoveredPitch.lighting}</span>
+              <span className="font-semibold text-emerald-500">
+                {hoveredPitch.slots} {t.slots_avail}
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <main>
+        {/* =========================================================
+            RICH ANIMATED FOOTBALL HERO SECTION
+        ========================================================== */}
+        <section className="hero-atmosphere t-border relative flex min-h-[82vh] items-center overflow-hidden border-b md:min-h-[90vh]">
+          <HeroCanvas />
+          <div className="hero-canvas-mask pointer-events-none absolute inset-0" aria-hidden="true" />
+
+          {/* Subtle Floating Live Match Pills on Outer Flanks (Desktop Only) */}
+          <div className="float-pill-1 surface-card pointer-events-none absolute left-6 top-24 z-10 hidden items-center gap-2.5 rounded-full px-3.5 py-2 text-xs font-semibold xl:flex">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="t-ink">{t.pill_left}</span>
+          </div>
+          <div className="float-pill-2 surface-card pointer-events-none absolute bottom-24 right-8 z-10 hidden items-center gap-2.5 rounded-full px-3.5 py-2 text-xs font-semibold xl:flex">
+            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+            <span className="t-ink">{t.pill_right}</span>
+          </div>
+
+          <div className="relative z-10 mx-auto max-w-4xl px-4 py-20 text-center sm:px-6 md:py-28">
+            <div className="hero-stagger surface-card inline-flex items-center gap-2.5 rounded-full px-4 py-1.5 text-xs font-semibold sm:text-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="pulse-ring absolute inline-flex h-full w-full rounded-full bg-emerald-500" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              <span className="t-ink">{t.hero_eyebrow}</span>
+            </div>
+
+            <h1 className="hero-stagger t-ink mt-7 text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] sm:text-6xl md:text-[4.35rem]">
+              <span>{t.hero_title_1}</span>
+              <span className="editorial-serif t-emerald mt-1 block text-[1.12em]">
+                {t.hero_title_2}
+              </span>
+            </h1>
+
+            <p className="hero-stagger t-muted mx-auto mt-6 max-w-xl text-base leading-relaxed sm:text-lg">
+              {t.hero_subtitle}
+            </p>
+
+            <div className="hero-stagger mt-9 flex flex-wrap items-center justify-center gap-3.5">
+              <a
+                href="#oyunlar"
+                className="btn-fill btn-fill-emerald inline-flex items-center gap-2.5 rounded-full px-8 py-3.5 text-sm font-semibold shadow-sm sm:text-base"
+              >
+                <span>{t.cta_find}</span>
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                </svg>
+              </a>
+
+              <button
+                id="heroCreateBtn"
+                type="button"
+                onClick={() => { setCreateFeedback(null); setCreateState('idle'); setCreateOpen(true); }}
+                className="surface-card t-ink inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold transition hover:border-emerald-500/50 hover:text-emerald-500 sm:text-base"
+              >
+                <svg className="h-4 w-4 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                <span>{t.cta_create_match}</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* =========================================================
+            LIVE METRICS (MAGIC UI NUMBER TICKER — 4 CARDS)
+        ========================================================== */}
+        <section id="metrikler" className="reveal-section mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:gap-5">
+            <div className="surface-card rounded-3xl p-6">
+              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_players}</div>
+              <div className="t-ink mt-2.5 flex items-baseline gap-0.5 text-4xl font-extrabold tracking-tight">
+                <span className="kpi-counter tabular-nums" data-target={metrics.activePlayers}>
+                  {metrics.activePlayers.toLocaleString('en-US')}
+                </span>
+                <span className="text-emerald-500">+</span>
+              </div>
+              <p className="t-muted mt-1.5 text-xs">{t.metric_players_desc}</p>
+            </div>
+
+            <div className="surface-card rounded-3xl p-6">
+              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_filled}</div>
+              <div className="t-ink mt-2.5 flex items-baseline gap-1 text-4xl font-extrabold tracking-tight">
+                <span className="kpi-counter tabular-nums" data-target={metrics.filledToday}>
+                  {metrics.filledToday}
+                </span>
+              </div>
+              <p className="t-muted mt-1.5 text-xs">{t.metric_filled_desc}</p>
+            </div>
+
+            <div className="surface-card rounded-3xl p-6">
+              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_time}</div>
+              <div className="t-ink mt-2.5 flex items-baseline gap-1.5 text-4xl font-extrabold tracking-tight">
+                <span className="kpi-counter tabular-nums" data-target={metrics.avgFillMinutes}>
+                  {metrics.avgFillMinutes}
+                </span>
+                <span className="editorial-serif t-emerald text-3xl">{t.unit_min}</span>
+              </div>
+              <p className="t-muted mt-1.5 text-xs">{t.metric_time_desc}</p>
+            </div>
+
+            <div className="surface-card rounded-3xl p-6">
+              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_show}</div>
+              <div className="t-ink mt-2.5 flex items-baseline gap-0.5 text-4xl font-extrabold tracking-tight">
+                <span className="kpi-counter tabular-nums" data-target={metrics.showUpRate}>
+                  {metrics.showUpRate}
+                </span>
+                <span className="text-emerald-500">%</span>
+              </div>
+              <p className="t-muted mt-1.5 text-xs">{t.metric_show_desc}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* =========================================================
+            BAKIDA AÇIQ OYUNLAR (HOVER-TO-EXPAND + SPOTLIGHT + SPRING TOGGLES)
+        ========================================================== */}
+        <section id="oyunlar" className="reveal-section mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-500">{t.matches_kicker}</span>
+              <h2 className="t-ink mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                <span>{t.matches_title_1}</span>{' '}
+                <span className="editorial-serif t-emerald text-[1.12em]">{t.matches_title_2}</span>
+              </h2>
+              <p className="t-muted mt-2 max-w-xl text-sm sm:text-base">{t.matches_subtitle}</p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3.5">
+              <div ref={formatGroupRef} id="formatToggle" className="spring-pill-group" role="tablist" aria-label="Format filtri">
+                <div ref={formatThumbRef} className="spring-pill-thumb" />
+                {(['all', '5v5', '6v6', '7v7'] as const).map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    data-format={fmt}
+                    onClick={() => setActiveFormat(fmt)}
+                    className={`relative z-10 rounded-full px-3.5 py-1.5 text-xs font-semibold sm:text-sm ${
+                      activeFormat === fmt ? 't-ink' : 't-muted'
+                    }`}
+                  >
+                    {fmt === 'all' ? t.fmt_all : fmt}
+                  </button>
+                ))}
+              </div>
+
+              <label className="surface-card inline-flex cursor-pointer items-center gap-2.5 rounded-full px-3.5 py-1.5">
+                <button
+                  id="urgentSwitch"
+                  type="button"
+                  role="switch"
+                  aria-checked={urgentOnly}
+                  onClick={() => setUrgentOnly((v) => !v)}
+                  className="spring-switch"
+                  aria-label={t.urgent_only}
+                >
+                  <span className="spring-switch-knob" />
+                </button>
+                <span className="t-ink text-xs font-semibold sm:text-sm">{t.urgent_only}</span>
+              </label>
+            </div>
+          </div>
+
+          {/* 6 Hover-to-Expand Match Cards Grid */}
+          <div id="matchesGrid" className="mt-9 grid grid-cols-1 items-start gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {filteredMatches.length === 0 ? (
+              <div className="surface-card col-span-full rounded-3xl p-10 text-center">
+                <p className="t-muted text-sm font-medium">{t.empty_matches}</p>
+              </div>
+            ) : (
+              filteredMatches.map((m) => {
+                const isPinned = pinnedMatchId === m.id;
+                const openSlots = Math.max(0, m.max - m.filled);
+                const isFull = openSlots === 0;
+                const fillPct = Math.round((m.filled / m.max) * 100);
+
+                return (
+                  <article
+                    key={m.id}
+                    className={`match-card surface-card cursor-pointer rounded-3xl p-5 sm:p-6 ${isPinned ? 'is-pinned' : ''}`}
+                    onMouseMove={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+                      e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+                    }}
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest('.join-open-btn')) return;
+                      setPinnedMatchId((prev) => (prev === m.id ? null : m.id));
+                    }}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          {m.urgent && (
+                            <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-500">
+                              {t.urgent_tag}
+                            </span>
+                          )}
+                          <span className="t-muted text-xs font-medium">{m.district}</span>
+                        </div>
+                        <h3 className="t-ink mt-1.5 text-lg font-bold">{m.venue}</h3>
+                      </div>
+                      <span className="t-bg-soft t-border t-ink tabular-nums rounded-xl border px-2.5 py-1 text-xs font-bold">
+                        {m.format}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="t-bg-soft t-muted tabular-nums rounded-lg px-2.5 py-1 font-medium">
+                        {t[m.day]} · {m.time}
+                      </span>
+                      <span className="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-500">
+                        {isFull ? t.roster_full : `${openSlots} ${roleLabel(lang, m.role)}`}
+                      </span>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between text-xs">
+                      <span className="t-ink tabular-nums font-bold">
+                        {m.price} {t.price_unit}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-500">
+                        <span>{t.details_btn}</span>
+                        <svg className="chevron-icon h-3.5 w-3.5 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                        </svg>
+                      </span>
+                    </div>
+
+                    {/* Hover / Click Expanding Detail Panel */}
+                    <div className="expand-panel">
+                      <div className="expand-inner">
+                        <div className="t-border mt-4 space-y-3.5 border-t pt-4 text-xs">
+                          <div>
+                            <div className="flex items-center justify-between">
+                              <span className="t-muted tabular-nums font-medium">
+                                {m.filled}/{m.max} {t.ready_suffix}
+                              </span>
+                              <span className="tabular-nums font-bold text-emerald-500">{fillPct}%</span>
+                            </div>
+                            <div className="t-bg-soft mt-1.5 h-2 w-full overflow-hidden rounded-full">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-emerald-600 to-emerald-400 transition-all duration-500"
+                                style={{ width: `${fillPct}%` }}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap gap-1.5">
+                            {m.amenities.map((a) => (
+                              <span key={a} className="t-bg-soft t-border t-muted rounded-lg border px-2 py-0.5 text-[11px] font-medium">
+                                {a}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="flex items-center justify-between">
+                            <span className="t-muted">
+                              {t.org_lbl}: <strong className="t-ink">{m.host}</strong>
+                            </span>
+                            <span className="font-bold text-amber-500">{m.rating}</span>
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={isFull}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openJoinModal(m);
+                            }}
+                            className={`join-open-btn btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-xs font-semibold ${
+                              isFull ? 'cursor-not-allowed opacity-50' : ''
+                            }`}
+                          >
+                            {isFull ? t.roster_full : t.join_btn}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })
+            )}
+          </div>
+        </section>
+
+        {/* =========================================================
+            3-STEP HOW IT WORKS (BƏLƏDÇİ)
+        ========================================================== */}
+        <section id="beledci" className="reveal-section t-border border-y py-20" style={{ background: 'var(--bg-surface-soft)' }}>
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <span className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-500">{t.how_kicker}</span>
+              <h2 className="t-ink mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+                <span>{t.how_title_1}</span>{' '}
+                <span className="editorial-serif t-emerald text-[1.12em]">{t.how_title_2}</span>
+              </h2>
+            </div>
+
+            <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+              <div className="how-step surface-card rounded-3xl p-7">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-sm font-bold text-emerald-500">
+                  01
+                </span>
+                <h3 className="t-ink mt-5 text-lg font-bold">{t.step1_title}</h3>
+                <p className="t-muted mt-2 text-sm leading-relaxed">{t.step1_desc}</p>
+              </div>
+              <div className="how-step surface-card rounded-3xl p-7">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-sm font-bold text-emerald-500">
+                  02
+                </span>
+                <h3 className="t-ink mt-5 text-lg font-bold">{t.step2_title}</h3>
+                <p className="t-muted mt-2 text-sm leading-relaxed">{t.step2_desc}</p>
+              </div>
+              <div className="how-step surface-card rounded-3xl p-7">
+                <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-sm font-bold text-emerald-500">
+                  03
+                </span>
+                <h3 className="t-ink mt-5 text-lg font-bold">{t.step3_title}</h3>
+                <p className="t-muted mt-2 text-sm leading-relaxed">{t.step3_desc}</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* =========================================================
+            BAKU PITCHES DIRECTORY (HOVER IMAGE REVEAL)
+        ========================================================== */}
+        <section id="meydancalar" className="reveal-section mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
+          <div className="max-w-2xl">
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-500">{t.pitches_kicker}</span>
+            <h2 className="t-ink mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+              <span>{t.pitches_title_1}</span>{' '}
+              <span className="editorial-serif t-emerald text-[1.12em]">{t.pitches_title_2}</span>
+            </h2>
+            <p className="t-muted mt-2 text-sm sm:text-base">{t.pitches_subtitle}</p>
+          </div>
+
+          <div id="pitchesList" className="surface-card mt-9 divide-y overflow-hidden rounded-3xl">
+            {pitches.length === 0 ? (
+              <div className="px-6 py-8 text-center">
+                <p className="t-muted text-sm">{t.empty_pitches}</p>
+              </div>
+            ) : (
+              pitches.map((p) => (
+                <Link
+                  key={p.id}
+                  href={`/rezervasiya?pitch=${encodeURIComponent(p.id)}`}
+                  className="pitch-row t-border flex flex-col justify-between gap-2 px-6 py-5 transition hover:bg-emerald-500/10 sm:flex-row sm:items-center"
+                  onMouseEnter={() => {
+                    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+                      setHoveredPitch(p);
+                    }
+                  }}
+                  onMouseMove={(e) => {
+                    if (!hoveredPitch) return;
+                    const x = Math.min(window.innerWidth - 332, e.clientX + 20);
+                    const y = Math.min(window.innerHeight - 230, e.clientY - 40);
+                    setHoverPos({ x, y });
+                  }}
+                  onMouseLeave={() => setHoveredPitch(null)}
+                >
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <h3 className="t-ink text-base font-bold sm:text-lg">{p.name}</h3>
+                      <span className="t-bg-soft t-ink rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                        ★ {p.rating}
+                      </span>
+                    </div>
+                    <p className="t-muted mt-0.5 text-xs sm:text-sm">
+                      {p.district} · {p.turf} · {p.lighting}
+                    </p>
+                  </div>
+                  <div className="tabular-nums text-sm font-bold text-emerald-500 sm:text-base">
+                    {p.price} {t.per_hour}
+                  </div>
+                </Link>
+              ))
+            )}
+          </div>
+        </section>
+
+        {/* =========================================================
+            FAQ ACCORDION
+        ========================================================== */}
+        <section id="faq" className="reveal-section mx-auto max-w-3xl px-4 pb-24 pt-6 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <span className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-500">{t.faq_kicker}</span>
+            <h2 className="t-ink mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
+              <span>{t.faq_title_1}</span>{' '}
+              <span className="editorial-serif t-emerald text-[1.12em]">{t.faq_title_2}</span>
+            </h2>
+          </div>
+
+          <div id="faqList" className="mt-10 space-y-3">
+            {t.faqs.map((item, idx) => (
+              <div
+                key={item.q}
+                className={`accordion-item surface-card rounded-2xl ${openFaqIndex === idx ? 'is-open' : ''}`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setOpenFaqIndex((prev) => (prev === idx ? -1 : idx))}
+                  className="accordion-btn t-ink flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-sm font-bold sm:px-6 sm:text-base"
+                >
+                  <span>{item.q}</span>
+                  <svg className="accordion-icon h-5 w-5 shrink-0 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                  </svg>
+                </button>
+                <div className="accordion-body">
+                  <div className="accordion-inner">
+                    <p className="t-muted px-5 pb-5 text-sm leading-relaxed sm:px-6">{item.a}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      {/* Minimalist Footer */}
+      <footer className="t-border border-t" style={{ background: 'var(--bg-surface)' }}>
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2">
+            <svg className="h-6 w-6" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+              <path
+                d="M24 3C14.0589 3 6 11.0589 6 21C6 31.8 18.45 42.15 22.65 45.35C23.45 45.95 24.55 45.95 25.35 45.35C29.55 42.15 42 31.8 42 21C42 11.0589 33.9411 3 24 3Z"
+                fill="#16A34A"
+              />
+              <circle cx="24" cy="20.5" r="11" fill="#FFFFFF" />
+              <circle cx="24" cy="20.5" r="9.2" fill="#16A34A" />
+              <polygon points="24,16 28.2,19.1 26.6,24 21.4,24 19.8,19.1" fill="#FFFFFF" />
+            </svg>
+            <span className="t-ink text-sm">
+              <span className="font-normal">Soccer</span>
+              <span className="font-bold">Finder</span>
+            </span>
+          </div>
+          <p className="t-muted text-xs">{t.footer_copy}</p>
+        </div>
+      </footer>
+
+      {/* =========================================================
+          MODAL 1: KADROYA QOŞUL (Join Match + State/Success)
+      ========================================================== */}
+      <div
+        id="joinModal"
+        className={`modal-overlay fixed inset-0 z-[75] items-center justify-center p-4 ${
+          joinMatch ? 'flex' : 'hidden'
+        }`}
+        role="dialog"
+        aria-modal="true"
+      >
+        <div className="surface-card relative w-full max-w-md rounded-3xl p-6 sm:p-7">
+          <button
+            type="button"
+            onClick={() => setJoinMatch(null)}
+            className="t-muted absolute right-4 top-4 rounded-full p-2 transition hover:bg-emerald-500/10 hover:text-emerald-500"
+            aria-label="Bağla"
+          >
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+
+          <span className="inline-flex rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-500">
+            {t.join_btn}
+          </span>
+          <h3 className="t-ink mt-3 text-xl font-bold">{joinMatch?.venue}</h3>
+          <p className="t-muted mt-1 text-sm">
+            {joinMatch
+              ? `${joinMatch.district} · ${t[joinMatch.day]} ${joinMatch.time} · ${joinMatch.price} ${t.price_unit}`
+              : ''}
+          </p>
+
+          <form onSubmit={handleJoinSubmit} className="mt-5 space-y-4">
+            <div>
+              <label className="t-muted block text-xs font-semibold uppercase tracking-wider">
+                {t.field_select_pos}
+              </label>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {(['gk', 'def', 'fwd'] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setSelectedJoinRole(r)}
+                    className={`role-card t-bg-soft t-border t-ink rounded-2xl border px-3 py-2.5 text-xs font-semibold transition ${
+                      selectedJoinRole === r
+                        ? 'glow-border-active !bg-emerald-500/15 !text-emerald-500'
+                        : ''
+                    }`}
+                  >
+                    {roleLabel(lang, r)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="joinName" className="t-muted block text-xs font-semibold uppercase tracking-wider">
+                {t.field_name}
+              </label>
+              <input
+                id="joinName"
+                type="text"
+                value={joinName}
+                onChange={(e) => setJoinName(e.target.value)}
+                className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                placeholder="Elvin Məmmədov"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="joinPhone" className="t-muted block text-xs font-semibold uppercase tracking-wider">
+                {t.field_phone}
+              </label>
+              <input
+                id="joinPhone"
+                type="tel"
+                value={joinPhone}
+                onChange={(e) => setJoinPhone(e.target.value)}
+                className="t-bg-soft t-border t-ink tabular-nums mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                placeholder="+994 50 123 45 67"
+              />
+            </div>
+
+            {joinFeedback && (
+              <div className="rounded-xl bg-red-500/15 px-3.5 py-2.5 text-xs font-semibold text-red-500">
+                {joinFeedback}
+                {usingSupabase && !user && (
+                  <Link href="/login" className="ml-2 underline">
+                    Giriş et →
+                  </Link>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setJoinMatch(null)}
+                className="t-muted rounded-full px-4 py-2.5 text-sm font-medium hover:text-emerald-500"
+              >
+                {t.btn_cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={joinState !== 'idle'}
+                className="btn-fill btn-fill-emerald inline-flex min-w-[160px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
+              >
+                {joinState === 'loading' ? (
+                  <>
+                    <svg className="spinner-ring h-4 w-4" viewBox="0 0 24 24" fill="none">
+                      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.3" />
+                      <path d="M21 12a9 9 0 00-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                    </svg>
+                    <span>{t.state_loading}</span>
+                  </>
+                ) : joinState === 'success' ? (
+                  <>
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                      <path className="check-path" strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>{t.state_success}</span>
+                  </>
+                ) : (
+                  <span>{t.btn_confirm_join}</span>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      {/* =========================================================
+          MODAL 2: + YARAT (Create Match + Live Prepend + State/Success)
+      ========================================================== */}
+      <div
+        id="createModal"
+        className={`modal-overlay fixed inset-0 z-[75] items-center justify-center p-4 ${
+          createOpen ? 'flex' : 'hidden'
+        }`}
+        role="dialog"
+        aria-modal="true"
+      >
+        <div className="surface-card relative w-full max-w-lg rounded-3xl p-6 sm:p-7">
+          <button
+            type="button"
+            onClick={() => setCreateOpen(false)}
+            className="t-muted absolute right-4 top-4 rounded-full p-2 transition hover:bg-emerald-500/10 hover:text-emerald-500"
+            aria-label="Bağla"
+          >
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-500">
+            <span>+</span>
+            <span>{t.cta_create}</span>
+          </span>
+          <h3 className="t-ink mt-3 text-xl font-bold">{t.modal_create_title}</h3>
+
+          <form onSubmit={handleCreateSubmit} className="mt-5 space-y-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label htmlFor="createVenue" className="t-muted block text-xs font-semibold">
+                  {t.field_venue}
+                </label>
+                <input
+                  id="createVenue"
+                  type="text"
+                  value={createVenue}
+                  onChange={(e) => setCreateVenue(e.target.value)}
+                  className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  placeholder="Gənclik Arena"
+                />
+              </div>
+              <div>
+                <label htmlFor="createDistrict" className="t-muted block text-xs font-semibold">
+                  {t.field_district}
+                </label>
+                <input
+                  id="createDistrict"
+                  type="text"
+                  value={createDistrict}
+                  onChange={(e) => setCreateDistrict(e.target.value)}
+                  className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  placeholder="Nərimanov"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div>
+                <label htmlFor="createFormat" className="t-muted block text-xs font-semibold">
+                  {t.field_format}
+                </label>
+                <select
+                  id="createFormat"
+                  value={createFormat}
+                  onChange={(e) => setCreateFormat(e.target.value as MatchFormat)}
+                  className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-2.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                >
+                  <option value="5v5">5v5</option>
+                  <option value="6v6">6v6</option>
+                  <option value="7v7">7v7</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="createRole" className="t-muted block text-xs font-semibold">
+                  {t.field_needed_pos}
+                </label>
+                <select
+                  id="createRole"
+                  value={createRole}
+                  onChange={(e) => setCreateRole(e.target.value as 'gk' | 'def' | 'fwd' | 'player')}
+                  className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-2.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                >
+                  {(['gk', 'def', 'fwd', 'player'] as const).map((r) => (
+                    <option key={r} value={r}>
+                      {roleLabel(lang, r)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="createTime" className="t-muted block text-xs font-semibold">
+                  {t.field_time}
+                </label>
+                <input
+                  id="createTime"
+                  type="text"
+                  value={createTime}
+                  onChange={(e) => setCreateTime(e.target.value)}
+                  className="t-bg-soft t-border t-ink tabular-nums mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="createPrice" className="t-muted block text-xs font-semibold">
+                  {t.field_price}
+                </label>
+                <input
+                  id="createPrice"
+                  type="number"
+                  min={3}
+                  value={createPrice}
+                  onChange={(e) => setCreatePrice(e.target.value)}
+                  className="t-bg-soft t-border t-ink tabular-nums mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <label className="t-bg-soft t-border flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-2.5">
+              <span className="t-ink text-xs font-semibold">{t.field_urgent_toggle}</span>
+              <button
+                id="createUrgentSwitch"
+                type="button"
+                role="switch"
+                aria-checked={createUrgent}
+                onClick={() => setCreateUrgent((v) => !v)}
+                className="spring-switch"
+                aria-label="Təcili"
+              >
+                <span className="spring-switch-knob" />
+              </button>
+            </label>
+
+            {createFeedback && (
+              <div className="rounded-xl bg-red-500/15 px-3.5 py-2.5 text-xs font-semibold text-red-500">
+                {createFeedback}
+                {usingSupabase && !user && (
+                  <Link href="/login" className="ml-2 underline">
+                    Giriş et →
+                  </Link>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                className="t-muted rounded-full px-4 py-2.5 text-sm font-medium hover:text-emerald-500"
+              >
+                {t.btn_cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={createState !== 'idle'}
+                className="btn-fill btn-fill-emerald inline-flex min-w-[155px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
+              >
+                {createState === 'loading' ? (
+                  <>
+                    <svg className="spinner-ring h-4 w-4" viewBox="0 0 24 24" fill="none">
+                      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2.5" strokeOpacity="0.3" />
+                      <path d="M21 12a9 9 0 00-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+                    </svg>
+                    <span>{t.state_loading}</span>
+                  </>
+                ) : createState === 'success' ? (
+                  <>
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
+                      <path className="check-path" strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span>{t.state_success}</span>
+                  </>
+                ) : (
+                  <span>{t.btn_publish}</span>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
