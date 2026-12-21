@@ -253,8 +253,7 @@ export default function ProfilePage() {
                 <label className="t-muted block text-xs font-semibold">{copy.district}</label>
                 <select
                   value={district}
-                  disabled={!editingProfile}
-                  onChange={(e) => setDistrict(e.target.value)}
+                  onChange={(e) => { setDistrict(e.target.value); setEditingProfile(true); }}
                   className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-2.5 py-2 text-sm"
                 >
                   {BAKU_DISTRICTS.map((d) => (
@@ -266,8 +265,7 @@ export default function ProfilePage() {
                 <label className="t-muted block text-xs font-semibold">{copy.position}</label>
                 <select
                   value={position}
-                  disabled={!editingProfile}
-                  onChange={(e) => setPosition(e.target.value as ProfilePosition)}
+                  onChange={(e) => { setPosition(e.target.value as ProfilePosition); setEditingProfile(true); }}
                   className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-2.5 py-2 text-sm"
                 >
                   <option value="FWD">FWD (Hücumçu)</option>
