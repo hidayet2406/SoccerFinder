@@ -4,8 +4,8 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
-  const next = searchParams.get('next') ?? '/complete-profile';
-  const safeNext = next.startsWith('/') ? next : '/complete-profile';
+  const isPasswordRecovery = searchParams.get('type') === 'recovery';
+  const safeNext = isPasswordRecovery ? '/profile' : '/complete-profile';
 
   if (code) {
     const supabase = await createServerSupabaseClient();
