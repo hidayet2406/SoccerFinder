@@ -34,11 +34,16 @@ export default function CompleteProfilePage() {
       return;
     }
 
-    const metadataName = [user.user_metadata?.full_name, user.user_metadata?.name]
-      .find((value): value is string => typeof value === 'string' && value.trim().length > 0) ?? '';
-    setFullName(metadataName);
-    void supabase.from('profiles').select('full_name, phone').eq('id', user.id).maybeSingle()
-      .then(({ data, error: profileError }) => {
+    const loadProfile = async () => {
+      const metadataName = [user.user_metadata?.full_name, user.user_metadata?.name]
+        .find((value): value is string => typeof value === 'string' && value.trim().length > 0) ?? '';
+      setFullName(metadataName);
+      try {
+        const { data, error: profileError } = await supabase
+          .from('profiles')
+          .select('full_name, phone')
+          .eq('id', user.id)
+          .maybeSingle();
         if (profileError) {
           setError(profileError.message);
           return;
@@ -47,8 +52,13 @@ export default function CompleteProfilePage() {
         setFullName(savedName);
         setPhone(data?.phone || '');
         if (savedName && data?.phone?.trim()) router.replace('/profile');
-      })
-      .finally(() => setLoading(false));
+      } catch {
+        setError(copy.error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    void loadProfile();
   }, [authLoading, user, router, copy.error]);
 
   const handleSubmit = async (event: React.FormEvent) => {
