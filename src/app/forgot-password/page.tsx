@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Navbar } from '@/components/Navbar';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { getSiteUrl } from '@/lib/site-url';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -26,7 +27,7 @@ export default function ForgotPasswordPage() {
 
     setLoading(true);
     const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?next=/profile`,
+      redirectTo: `${getSiteUrl(window.location.origin)}/auth/callback?next=/profile`,
     });
     setLoading(false);
 

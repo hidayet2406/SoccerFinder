@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { getSiteUrl } from '@/lib/site-url';
 
 function LoginForm() {
   const router = useRouter();
@@ -59,7 +60,7 @@ function LoginForm() {
     }
     const supabase = createClient();
     if (!supabase) return;
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextUrl)}`;
+    const redirectTo = `${getSiteUrl(window.location.origin)}/auth/callback?next=${encodeURIComponent(nextUrl)}`;
     const { error: oauthErr } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo },

@@ -7,6 +7,7 @@ import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import { BAKU_DISTRICTS } from '@/lib/seed-data';
+import { getSiteUrl } from '@/lib/site-url';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -49,7 +50,7 @@ export default function RegisterPage() {
       password,
       options: {
         data: { full_name: fullName.trim(), district },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: `${getSiteUrl(window.location.origin)}/auth/callback`,
       },
     });
     setLoading(false);
