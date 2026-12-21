@@ -57,7 +57,7 @@ export function LandingPageClient({
   const [createFormat, setCreateFormat] = useState<MatchFormat>('6v6');
   const [createNeededCount, setCreateNeededCount] = useState('1');
   const [createRoleCounts, setCreateRoleCounts] = useState<Record<'gk' | 'def' | 'fwd' | 'player', number>>({ gk: 1, def: 0, fwd: 0, player: 0 });
-  const createRoles = (['gk', 'def', 'fwd', 'player'] as const).filter((role) => createRoleCounts[role] > 0);
+  const createRoles = (['gk', 'def', 'fwd'] as const).filter((role) => createRoleCounts[role] > 0);
   const createRole = createRoles[0] ?? 'gk';
   const [createTime, setCreateTime] = useState('21:30');
   const [createPrice, setCreatePrice] = useState('12');
@@ -1039,7 +1039,22 @@ export function LandingPageClient({
                 <select
                   id="createFormat"
                   value={createFormat}
-                  onChange={(e) => setCreateFormat(e.target.value as MatchFormat)}
+                  onChange={(e) => {
+                    const nextFormat = e.target.value as MatchFormat;
+                    const limit = (nextFormat === '5v5' ? 10 : nextFormat === '7v7' ? 14 : 12) - 1;
+                    setCreateFormat(nextFormat);
+                    setCreateNeededCount((current) => String(Math.min(Number(current) || 1, limit)));
+                    setCreateRoleCounts((counts) => {
+                      const next = { ...counts };
+                      let remaining = limit;
+                      for (const position of ['gk', 'def', 'fwd'] as const) {
+                        next[position] = Math.min(counts[position], remaining);
+                        remaining -= next[position];
+                      }
+                      next.player = 0;
+                      return next;
+                    });
+                  }}
                   className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-2.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
                 >
                   <option value="5v5">5v5</option>
@@ -1059,30 +1074,48 @@ export function LandingPageClient({
                   max={(createFormat === '5v5' ? 10 : createFormat === '7v7' ? 14 : 12) - 1}
                   value={createNeededCount}
                   onChange={(event) => {
-                    const nextTotal = Math.max(1, Number(event.target.value) || 1);
+                    const formatLimit = (createFormat === '5v5' ? 10 : createFormat === '7v7' ? 14 : 12) - 1;
+                    const nextTotal = Math.min(formatLimit, Math.max(1, Number(event.target.value) || 1));
                     setCreateNeededCount(String(nextTotal));
                     setCreateRoleCounts((counts) => {
-                      const others = Object.entries(counts).filter(([role]) => role !== createRole).reduce((sum, [, count]) => sum + count, 0);
-                      return { ...counts, [createRole]: Math.max(0, nextTotal - others) };
+                      const next = { gk: 0, def: 0, fwd: 0, player: 0 };
+                      let remaining = nextTotal;
+                      for (const position of ['gk', 'def', 'fwd'] as const) {
+                        next[position] = Math.min(counts[position], remaining);
+                        remaining -= next[position];
+                      }
+                      if (remaining > 0) {
+                        const firstSelected = (['gk', 'def', 'fwd'] as const).find((position) => counts[position] > 0) ?? 'gk';
+                        next[firstSelected] += remaining;
+                      }
+                      return next;
                     });
                   }}
-                  className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                  className="number-input-no-spinner t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
                 />
               </div>
               <div className="col-span-2 sm:col-span-4">
                 <label className="t-muted block text-xs font-semibold">{t.field_needed_pos}</label>
                 <div className="mt-1.5 space-y-2">
-                  {(['gk', 'def', 'fwd', 'player'] as const).map((role) => (
+                  {(['gk', 'def', 'fwd'] as const).map((role) => (
                     <label key={role} className="t-bg-soft t-border t-ink flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-sm">
                       <span>{roleLabel(lang, role)}</span>
                       <input
                         aria-label={`${roleLabel(lang, role)} ${lang === 'en' ? 'count' : lang === 'ru' ? 'количество' : 'sayı'}`}
                         type="number"
                         min={0}
-                        max={Number(createNeededCount) || 1}
+                        max={Math.max(
+                          createRoleCounts[role],
+                          (Number(createNeededCount) || 1) -
+                            (Object.values(createRoleCounts).reduce((sum, count) => sum + count, 0) - createRoleCounts[role])
+                        )}
                         value={createRoleCounts[role]}
-                        onChange={(event) => setCreateRoleCounts((counts) => ({ ...counts, [role]: Math.max(0, Number(event.target.value) || 0) }))}
-                        className="t-bg-soft t-border t-ink w-20 rounded-lg border px-2 py-1.5 text-right tabular-nums"
+                        onChange={(event) => setCreateRoleCounts((counts) => {
+                          const otherCounts = Object.entries(counts).filter(([key]) => key !== role).reduce((sum, [, count]) => sum + count, 0);
+                          const available = Math.max(0, (Number(createNeededCount) || 1) - otherCounts);
+                          return { ...counts, [role]: Math.min(available, Math.max(0, Number(event.target.value) || 0)) };
+                        })}
+                        className="number-input-no-spinner t-bg-soft t-border t-ink w-20 rounded-lg border px-2 py-1.5 text-right tabular-nums"
                       />
                     </label>
                   ))}
