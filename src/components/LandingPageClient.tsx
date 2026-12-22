@@ -12,8 +12,10 @@ import { Navbar } from './Navbar';
 import { HeroCanvas } from './HeroCanvas';
 
 function getBakuTimeAfter(minutes: number) {
+  const requestedTime = Date.now() + minutes * 60_000;
+  const roundedTime = Math.ceil(requestedTime / 60_000) * 60_000;
   return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baku', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-    .format(new Date(Date.now() + minutes * 60_000));
+    .format(new Date(roundedTime));
 }
 
 interface LandingPageClientProps {
@@ -1167,20 +1169,32 @@ export function LandingPageClient({
                   </p>
                 </div>
               </div>
-              <div className="col-span-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="col-span-4 grid min-w-0 grid-cols-2 gap-3">
                 <div className="min-w-0">
                 <label htmlFor="createTime" className="t-muted block text-xs font-semibold">
                   {t.field_time} {editingMatch ? '' : (lang === 'en' ? '(at least 15 minutes from now)' : lang === 'ru' ? '(минимум через 15 минут)' : '(ən azı 15 dəqiqə sonra)')}
                 </label>
-                <input
-                  id="createTime"
-                  type="time"
-                  step={900}
-                  min={getBakuTimeAfter(15)}
-                  value={createTime}
-                  onChange={(e) => setCreateTime(e.target.value)}
-                  className="t-bg-soft t-border t-ink tabular-nums mt-1.5 block min-w-0 max-w-full w-full rounded-xl border px-3 py-2.5 text-base focus:border-emerald-500 focus:outline-none sm:text-sm"
-                />
+                  <div className="mt-1.5 flex min-w-0 items-center gap-2">
+                    <select
+                      id="createTimeHour"
+                      aria-label={lang === 'en' ? 'Hour' : lang === 'ru' ? 'Часы' : 'Saat'}
+                      value={createTime.split(':')[0]}
+                      onChange={(event) => setCreateTime(`${event.target.value}:${createTime.split(':')[1] ?? '00'}`)}
+                      className="t-bg-soft t-border t-ink tabular-nums min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-base focus:border-emerald-500 focus:outline-none sm:text-sm"
+                    >
+                      {Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, '0')).map((hour) => <option key={hour} value={hour}>{hour}</option>)}
+                    </select>
+                    <span className="t-muted text-lg font-semibold">:</span>
+                    <select
+                      id="createTimeMinute"
+                      aria-label={lang === 'en' ? 'Minute' : lang === 'ru' ? 'Минуты' : 'Dəqiqə'}
+                      value={createTime.split(':')[1] ?? '00'}
+                      onChange={(event) => setCreateTime(`${createTime.split(':')[0]}:${event.target.value}`)}
+                      className="t-bg-soft t-border t-ink tabular-nums min-w-0 flex-1 rounded-xl border px-3 py-2.5 text-base focus:border-emerald-500 focus:outline-none sm:text-sm"
+                    >
+                      {Array.from({ length: 60 }, (_, minute) => String(minute).padStart(2, '0')).map((minute) => <option key={minute} value={minute}>{minute}</option>)}
+                    </select>
+                  </div>
                 </div>
                 <div className="min-w-0">
                 <label htmlFor="createPrice" className="t-muted block text-xs font-semibold">
