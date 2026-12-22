@@ -11,13 +11,29 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from('match_requests')
-    .select('id, match_id, user_id, player_name, player_phone, role, status, created_at, matches(id, venue, district, match_date, start_time, format, price_per_player, filled_players, max_players, organizer_name, organizer_rating, amenities, is_urgent)')
+    .select('id, match_id, user_id, player_name, player_phone, role, status, created_at, matches(id, venue, district, match_date, start_time, format, price_per_player, filled_players, max_players, organizer_id, organizer_name, organizer_rating, amenities, is_urgent)')
     .eq('user_id', user.id)
     .in('status', ['pending', 'accepted'])
     .order('created_at', { ascending: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ requests: data ?? [] });
+  const organizerIds = [...new Set((data ?? []).flatMap((request) => {
+    const matchRows = Array.isArray(request.matches) ? request.matches : request.matches ? [request.matches] : [];
+    return matchRows.map((match) => match.organizer_id).filter((id): id is string => typeof id === 'string');
+  }))];
+  const { data: profiles } = organizerIds.length
+    ? await supabase.from('profiles').select('id, rating').in('id', organizerIds)
+    : { data: [] };
+  const ratings = new Map((profiles ?? []).map((profile) => [profile.id, Number(profile.rating ?? 5)]));
+  const requests = (data ?? []).map((request) => {
+    const match = Array.isArray(request.matches) ? request.matches[0] : request.matches;
+    const organizerId = match?.organizer_id;
+    const rating = typeof organizerId === 'string' ? ratings.get(organizerId) : undefined;
+    return !match
+      ? { ...request, matches: null }
+      : { ...request, matches: { ...match, organizer_rating: rating === undefined ? match.organizer_rating : `${rating.toFixed(1)} ★` } };
+  });
+  return NextResponse.json({ requests });
 }
 
 export async function POST(request: Request) {

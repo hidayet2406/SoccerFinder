@@ -93,10 +93,19 @@ export async function getInitialLandingData(): Promise<{
         .eq('status', 'full'),
     ]);
 
-    const matches =
-      !matchesRes.error && matchesRes.data && matchesRes.data.length > 0
-        ? matchesRes.data.map((r) => mapDbMatchToItem(r as Record<string, unknown>))
-        : FALLBACK_MATCHES;
+    let matches = FALLBACK_MATCHES;
+    if (!matchesRes.error && matchesRes.data && matchesRes.data.length > 0) {
+      const organizerIds = [...new Set(matchesRes.data.map((row) => row.organizer_id).filter((id): id is string => typeof id === 'string'))];
+      const { data: organizerProfiles } = organizerIds.length
+        ? await supabase.from('profiles').select('id, rating').in('id', organizerIds)
+        : { data: [] };
+      const currentRatings = new Map((organizerProfiles ?? []).map((profile) => [profile.id, Number(profile.rating ?? 5)]));
+      matches = matchesRes.data.map((row) => {
+        const item = mapDbMatchToItem(row as Record<string, unknown>);
+        const rating = item.organizer_id ? currentRatings.get(item.organizer_id) : undefined;
+        return rating === undefined ? item : { ...item, rating: `${rating.toFixed(1)} ★` };
+      });
+    }
 
     const pitches =
       !pitchesRes.error && pitchesRes.data && pitchesRes.data.length > 0

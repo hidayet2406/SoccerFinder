@@ -44,6 +44,7 @@ interface JoinedMatchRequest {
     start_time: string;
     format: MatchFormat;
     price_per_player: number;
+    organizer_id: string | null;
     filled_players: number;
     max_players: number;
     organizer_name: string | null;
@@ -94,6 +95,7 @@ export function LandingPageClient({
   const [leaveConfirmMessage, setLeaveConfirmMessage] = useState('');
   const [leaveFeedback, setLeaveFeedback] = useState<string | null>(null);
   const [organizerProfile, setOrganizerProfile] = useState<{ full_name: string; phone: string | null; skill_level: string; rating: number; user_rating: number | null } | null>(null);
+  const [organizerRatings, setOrganizerRatings] = useState<Record<string, number>>({});
   const [organizerProfileId, setOrganizerProfileId] = useState<string | null>(null);
   const [organizerProfileLoading, setOrganizerProfileLoading] = useState(false);
   const [organizerRatingSaving, setOrganizerRatingSaving] = useState(false);
@@ -302,7 +304,7 @@ export function LandingPageClient({
     }
   };
 
-  const openOrganizerProfile = async (match: MatchItem) => {
+  const openOrganizerProfile = async (match: Pick<MatchItem, 'organizer_id'>) => {
     if (!match.organizer_id) return;
     setOrganizerProfileOpen(true);
     setOrganizerProfileId(match.organizer_id);
@@ -316,6 +318,7 @@ export function LandingPageClient({
       const data = await response.json();
       if (response.ok) {
         setOrganizerProfile(data.profile);
+        setOrganizerRatings((current) => ({ ...current, [match.organizer_id!]: Number(data.profile.rating ?? 5) }));
         setOrganizerRatingDraft(data.profile.user_rating);
       }
     } catch {
@@ -356,7 +359,13 @@ export function LandingPageClient({
       });
       const data = await response.json();
       if (response.ok) {
-        setOrganizerProfile((profile) => profile ? { ...profile, rating: Number(data.rating), user_rating: rating } : profile);
+        const nextRating = Number(data.rating);
+        setOrganizerProfile((profile) => profile ? { ...profile, rating: nextRating, user_rating: rating } : profile);
+        setOrganizerRatings((current) => ({ ...current, [organizerProfileId]: nextRating }));
+        setMatches((current) => current.map((match) => match.organizer_id === organizerProfileId ? { ...match, rating: `${nextRating.toFixed(1)} ★` } : match));
+        setJoinedRequests((current) => current.map((request) => request.matches?.organizer_id === organizerProfileId
+          ? { ...request, matches: { ...request.matches, organizer_rating: `${nextRating.toFixed(1)} ★` } }
+          : request));
         setOrganizerRatingDraft(rating);
         setOrganizerRatingMessage(lang === 'en' ? 'Your rating was saved.' : lang === 'ru' ? 'Ваша оценка сохранена.' : 'Reytinqiniz yadda saxlanıldı.');
       } else {
@@ -878,8 +887,17 @@ export function LandingPageClient({
                             {(match.amenities ?? []).map((amenity) => <span key={amenity} className="t-bg-soft t-border t-muted rounded-lg border px-2 py-0.5 text-[11px] font-medium">{amenity}</span>)}
                           </div>
                           <div className="flex items-center justify-between">
-                            <span className="t-muted">{t.org_lbl}: <strong className="t-ink">{match.organizer_name || (lang === 'en' ? 'Organizer' : lang === 'ru' ? 'Организатор' : 'Təşkilatçı')}</strong></span>
-                            <span className="font-bold text-amber-500">{match.organizer_rating || '5.0 ★'}</span>
+                            <span className="t-muted">
+                              {t.org_lbl}:{' '}
+                              {match.organizer_id ? (
+                                <button type="button" onClick={(event) => { event.stopPropagation(); void openOrganizerProfile({ organizer_id: match.organizer_id }); }} className="t-ink font-bold underline decoration-emerald-500/50 underline-offset-2">
+                                  {match.organizer_name || (lang === 'en' ? 'Organizer' : lang === 'ru' ? 'Организатор' : 'Təşkilatçı')}
+                                </button>
+                              ) : <strong className="t-ink">{match.organizer_name || (lang === 'en' ? 'Organizer' : lang === 'ru' ? 'Организатор' : 'Təşkilatçı')}</strong>}
+                            </span>
+                            <span className="font-bold text-amber-500">
+                              {organizerRatings[match.organizer_id ?? '']?.toFixed(1) ?? match.organizer_rating?.replace(/[^0-9.]/g, '') ?? '5.0'} ★
+                            </span>
                           </div>
                     {penaltyWarning && (
                       <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-700" role="note">
