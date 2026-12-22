@@ -5,7 +5,12 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
   const isPasswordRecovery = searchParams.get('type') === 'recovery';
-  const safeNext = isPasswordRecovery ? '/profile' : '/complete-profile';
+  const requestedNext = searchParams.get('next');
+  const safeNext = isPasswordRecovery
+    ? '/profile'
+    : requestedNext?.startsWith('/') && !requestedNext.startsWith('//') && !requestedNext.includes('\\')
+      ? requestedNext
+      : '/complete-profile';
 
   if (code) {
     const supabase = await createServerSupabaseClient();

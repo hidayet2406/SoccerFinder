@@ -1167,7 +1167,8 @@ export function LandingPageClient({
                   </p>
                 </div>
               </div>
-              <div className="col-span-2">
+              <div className="col-span-4 grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="min-w-0">
                 <label htmlFor="createTime" className="t-muted block text-xs font-semibold">
                   {t.field_time} {editingMatch ? '' : (lang === 'en' ? '(at least 15 minutes from now)' : lang === 'ru' ? '(минимум через 15 минут)' : '(ən azı 15 dəqiqə sonra)')}
                 </label>
@@ -1178,10 +1179,10 @@ export function LandingPageClient({
                   min={getBakuTimeAfter(15)}
                   value={createTime}
                   onChange={(e) => setCreateTime(e.target.value)}
-                  className="t-bg-soft t-border t-ink tabular-nums mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                  className="t-bg-soft t-border t-ink tabular-nums mt-1.5 block min-w-0 max-w-full w-full rounded-xl border px-3 py-2.5 text-base focus:border-emerald-500 focus:outline-none sm:text-sm"
                 />
-              </div>
-              <div className="col-span-2">
+                </div>
+                <div className="min-w-0">
                 <label htmlFor="createPrice" className="t-muted block text-xs font-semibold">
                   {t.field_price}
                 </label>
@@ -1191,8 +1192,9 @@ export function LandingPageClient({
                   min={3}
                   value={createPrice}
                   onChange={(e) => setCreatePrice(e.target.value)}
-                  className="t-bg-soft t-border t-ink tabular-nums mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                  className="t-bg-soft t-border t-ink tabular-nums mt-1.5 block min-w-0 max-w-full w-full rounded-xl border px-3 py-2.5 text-base focus:border-emerald-500 focus:outline-none sm:text-sm"
                 />
+                </div>
               </div>
             </div>
 
