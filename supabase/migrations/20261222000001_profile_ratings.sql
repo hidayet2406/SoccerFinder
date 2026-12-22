@@ -10,6 +10,8 @@ create table if not exists public.profile_ratings (
 );
 
 alter table public.profile_ratings enable row level security;
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on table public.profile_ratings to anon, authenticated, service_role;
 drop policy if exists "profile_ratings_select_related" on public.profile_ratings;
 create policy "profile_ratings_select_related"
   on public.profile_ratings for select using (auth.uid() = profile_id or auth.uid() = rater_id);

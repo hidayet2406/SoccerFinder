@@ -66,6 +66,7 @@ export function LandingPageClient({
   const [organizerProfileLoading, setOrganizerProfileLoading] = useState(false);
   const [organizerRatingSaving, setOrganizerRatingSaving] = useState(false);
   const [organizerRatingMessage, setOrganizerRatingMessage] = useState<string | null>(null);
+  const [organizerRatingDraft, setOrganizerRatingDraft] = useState<number | null>(null);
   const [organizerProfileOpen, setOrganizerProfileOpen] = useState(false);
 
   // Create Modal state
@@ -240,11 +241,15 @@ export function LandingPageClient({
     setOrganizerProfileId(match.organizer_id);
     setOrganizerProfile(null);
     setOrganizerRatingMessage(null);
+    setOrganizerRatingDraft(null);
     setOrganizerProfileLoading(true);
     try {
       const response = await fetch(`/api/profiles/${match.organizer_id}`);
       const data = await response.json();
-      if (response.ok) setOrganizerProfile(data.profile);
+      if (response.ok) {
+        setOrganizerProfile(data.profile);
+        setOrganizerRatingDraft(data.profile.user_rating);
+      }
     } catch {
       setOrganizerProfile(null);
     } finally {
@@ -264,6 +269,7 @@ export function LandingPageClient({
       const data = await response.json();
       if (response.ok) {
         setOrganizerProfile((profile) => profile ? { ...profile, rating: Number(data.rating), user_rating: rating } : profile);
+        setOrganizerRatingDraft(rating);
         setOrganizerRatingMessage(lang === 'en' ? 'Your rating was saved.' : lang === 'ru' ? 'Ваша оценка сохранена.' : 'Reytinqiniz yadda saxlanıldı.');
       } else {
         setOrganizerRatingMessage(data.error || t.state_error);
@@ -1151,7 +1157,7 @@ export function LandingPageClient({
               <p className="t-muted mt-1 text-sm">{organizerProfile.district} · {organizerProfile.position}</p>
               <div className="mt-4 flex items-center gap-1" aria-label={`${organizerProfile.rating.toFixed(1)} / 5`}>
                 {Array.from({ length: 5 }, (_, index) => user && user.id !== organizerProfileId ? (
-                  <button key={index} type="button" onClick={() => void submitOrganizerRating(index + 1)} disabled={organizerRatingSaving}
+                  <button key={index} type="button" onClick={() => setOrganizerRatingDraft(index + 1)} disabled={organizerRatingSaving}
                     aria-label={`${index + 1} / 5`} className={`text-xl leading-none disabled:opacity-50 ${index < Math.round(organizerProfile.rating) ? 'text-amber-400' : 't-muted'}`}>★</button>
                 ) : <span key={index} className={index < Math.round(organizerProfile.rating) ? 'text-amber-400' : 't-muted'}>★</span>)}
                 <span className="t-ink ml-2 text-sm font-bold">{organizerProfile.rating.toFixed(1)} / 5</span>
@@ -1161,13 +1167,18 @@ export function LandingPageClient({
                   <p className="t-ink text-sm font-semibold">{lang === 'en' ? 'Rate this organizer' : lang === 'ru' ? 'Оцените организатора' : 'Təşkilatçını qiymətləndir'}</p>
                   <div className="mt-1 flex items-center gap-2">
                     {Array.from({ length: 5 }, (_, index) => (
-                      <button key={index} type="button" onClick={() => void submitOrganizerRating(index + 1)} disabled={organizerRatingSaving}
-                        aria-label={`${index + 1} / 5`} className={`text-2xl leading-none disabled:opacity-50 ${index < (organizerProfile.user_rating ?? 0) ? 'text-amber-400' : 't-muted'}`}>★</button>
+                      <button key={index} type="button" onClick={() => setOrganizerRatingDraft(index + 1)} disabled={organizerRatingSaving}
+                        aria-label={`${index + 1} / 5`} className={`text-2xl leading-none disabled:opacity-50 ${index < (organizerRatingDraft ?? organizerProfile.user_rating ?? 0) ? 'text-amber-400' : 't-muted'}`}>★</button>
                     ))}
                   </div>
                   <p className="t-muted mt-1 text-xs">{organizerProfile.user_rating
-                    ? (lang === 'en' ? 'Choose again to change your rating.' : lang === 'ru' ? 'Выберите звёзды снова, чтобы изменить оценку.' : 'Qiymətinizi dəyişmək üçün yenidən ulduz seçin.')
-                    : (lang === 'en' ? 'Your rating can be changed later.' : lang === 'ru' ? 'Позже оценку можно изменить.' : 'Verdiyiniz qiyməti sonra dəyişə bilərsiniz.')}</p>
+                    ? (lang === 'en' ? 'Select a new rating, then confirm.' : lang === 'ru' ? 'Выберите новую оценку и подтвердите.' : 'Yeni qiymət seçib təsdiqləyin.')
+                    : (lang === 'en' ? 'Select a rating, then confirm.' : lang === 'ru' ? 'Выберите оценку и подтвердите.' : 'Qiymət seçib təsdiqləyin.')}</p>
+                  <button type="button" onClick={() => organizerRatingDraft && void submitOrganizerRating(organizerRatingDraft)}
+                    disabled={!organizerRatingDraft || organizerRatingSaving}
+                    className="btn-fill btn-fill-emerald mt-3 rounded-full px-4 py-2 text-sm font-semibold disabled:opacity-50">
+                    {organizerRatingSaving ? (lang === 'en' ? 'Saving…' : lang === 'ru' ? 'Сохраняем…' : 'Yadda saxlanır…') : (lang === 'en' ? 'Confirm rating' : lang === 'ru' ? 'Подтвердить оценку' : 'Reytinqi təsdiqlə')}
+                  </button>
                 </div>
               )}
               {organizerRatingMessage && <p className="t-muted mt-2 text-xs" role="status">{organizerRatingMessage}</p>}
