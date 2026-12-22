@@ -57,8 +57,15 @@ export function LandingPageClient({
   const [selectedJoinRole, setSelectedJoinRole] = useState<'gk' | 'def' | 'fwd'>('gk');
   const [joinName, setJoinName] = useState('');
   const [joinPhone, setJoinPhone] = useState('');
+  const [joinProfileLoading, setJoinProfileLoading] = useState(false);
   const [joinState, setJoinState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [joinFeedback, setJoinFeedback] = useState<string | null>(null);
+  const [organizerProfile, setOrganizerProfile] = useState<{ full_name: string; district: string; position: string; rating: number } | null>(null);
+  const [organizerProfileId, setOrganizerProfileId] = useState<string | null>(null);
+  const [organizerProfileLoading, setOrganizerProfileLoading] = useState(false);
+  const [organizerRatingSaving, setOrganizerRatingSaving] = useState(false);
+  const [organizerRatingMessage, setOrganizerRatingMessage] = useState<string | null>(null);
+  const [organizerProfileOpen, setOrganizerProfileOpen] = useState(false);
 
   // Create Modal state
   const [createOpen, setCreateOpen] = useState(false);
@@ -199,13 +206,70 @@ export function LandingPageClient({
     setCreateOpen(true);
   };
 
-  const openJoinModal = (m: MatchItem) => {
+  const openJoinModal = async (m: MatchItem) => {
     setJoinMatch(m);
     setSelectedJoinRole(m.role === 'player' ? 'fwd' : m.role);
     setJoinFeedback(null);
     setJoinState('idle');
-    if (user?.user_metadata?.full_name) {
-      setJoinName(String(user.user_metadata.full_name));
+    const metadataName = user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? '';
+    setJoinName(typeof metadataName === 'string' ? metadataName : '');
+    const metadataPhone = user?.user_metadata?.phone;
+    setJoinPhone(typeof metadataPhone === 'string' ? metadataPhone : '');
+    if (user) {
+      setJoinProfileLoading(true);
+      try {
+        const response = await fetch('/api/profile');
+        const data = await response.json();
+        if (response.ok && data.profile) {
+          setJoinName(data.profile.full_name || (typeof metadataName === 'string' ? metadataName : ''));
+          setJoinPhone(data.profile.phone || (typeof metadataPhone === 'string' ? metadataPhone : ''));
+        }
+      } catch {
+        setJoinFeedback(t.state_error);
+      } finally {
+        setJoinProfileLoading(false);
+      }
+    }
+  };
+
+  const openOrganizerProfile = async (match: MatchItem) => {
+    if (!match.organizer_id) return;
+    setOrganizerProfileOpen(true);
+    setOrganizerProfileId(match.organizer_id);
+    setOrganizerProfile(null);
+    setOrganizerRatingMessage(null);
+    setOrganizerProfileLoading(true);
+    try {
+      const response = await fetch(`/api/profiles/${match.organizer_id}`);
+      const data = await response.json();
+      if (response.ok) setOrganizerProfile(data.profile);
+    } catch {
+      setOrganizerProfile(null);
+    } finally {
+      setOrganizerProfileLoading(false);
+    }
+  };
+
+  const submitOrganizerRating = async (rating: number) => {
+    if (!organizerProfileId) return;
+    setOrganizerRatingSaving(true);
+    try {
+      const response = await fetch(`/api/profiles/${organizerProfileId}/rating`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating }),
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setOrganizerProfile((profile) => profile ? { ...profile, rating: Number(data.rating) } : profile);
+        setOrganizerRatingMessage(lang === 'en' ? 'Your rating was saved.' : lang === 'ru' ? 'Ваша оценка сохранена.' : 'Reytinqiniz yadda saxlanıldı.');
+      } else {
+        setOrganizerRatingMessage(data.error || t.state_error);
+      }
+    } catch {
+      setOrganizerRatingMessage(t.state_error);
+    } finally {
+      setOrganizerRatingSaving(false);
     }
   };
 
@@ -249,7 +313,7 @@ export function LandingPageClient({
         return;
       } catch {
         setJoinState('idle');
-        setJoinFeedback('Şəbəkə xətası baş verdi. Yenidən cəhd edin.');
+        setJoinFeedback('Network error. Please try again.');
         return;
       }
     }
@@ -278,6 +342,14 @@ export function LandingPageClient({
       return;
     }
     const allocatedCount = Object.values(createRoleCounts).reduce((sum, count) => sum + count, 0);
+    if (Number(createNeededCount) < 1 || allocatedCount < 1) {
+      setCreateFeedback(lang === 'en'
+        ? 'Enter at least 1 player to find.'
+        : lang === 'ru'
+          ? 'Укажите хотя бы 1 нужного игрока.'
+          : 'Oyun yaratmaq üçün ən azı 1 oyunçu sayı daxil edin.');
+      return;
+    }
     if (allocatedCount !== Number(createNeededCount)) {
       setCreateFeedback(lang === 'en'
         ? 'The position counts must add up to the total players needed.'
@@ -700,7 +772,12 @@ export function LandingPageClient({
 
                           <div className="flex items-center justify-between">
                             <span className="t-muted">
-                              {t.org_lbl}: <strong className="t-ink">{m.host}</strong>
+                              {t.org_lbl}:{' '}
+                              {m.organizer_id ? (
+                                <button type="button" onClick={(event) => { event.stopPropagation(); void openOrganizerProfile(m); }} className="t-ink font-bold underline decoration-emerald-500/50 underline-offset-2">
+                                  {m.host}
+                                </button>
+                              ) : <strong className="t-ink">{m.host}</strong>}
                             </span>
                             <span className="font-bold text-amber-500">{m.rating}</span>
                           </div>
@@ -918,6 +995,11 @@ export function LandingPageClient({
               ? `${joinMatch.district} · ${formatMatchDate(joinMatch.match_date, lang) || t[joinMatch.day]} ${joinMatch.time} · ${joinMatch.price} ${t.price_unit}`
               : ''}
           </p>
+          {joinMatch?.organizer_id && (
+            <button type="button" onClick={() => void openOrganizerProfile(joinMatch)} className="t-muted mt-2 text-left text-sm">
+              {t.org_lbl}: <span className="t-ink font-semibold underline decoration-emerald-500/50 underline-offset-2">{joinMatch.host}</span>
+            </button>
+          )}
 
           <form onSubmit={handleJoinSubmit} className="mt-5 space-y-4">
             <div>
@@ -950,8 +1032,9 @@ export function LandingPageClient({
                 id="joinName"
                 type="text"
                 value={joinName}
-                onChange={(e) => setJoinName(e.target.value)}
-                className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                readOnly
+                aria-readonly="true"
+                className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm"
                 placeholder="Elvin Məmmədov"
               />
             </div>
@@ -964,11 +1047,15 @@ export function LandingPageClient({
                 id="joinPhone"
                 type="tel"
                 value={joinPhone}
-                onChange={(e) => setJoinPhone(e.target.value)}
-                className="t-bg-soft t-border t-ink tabular-nums mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                readOnly
+                aria-readonly="true"
+                className="t-bg-soft t-border t-ink tabular-nums mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm"
                 placeholder="+994 50 123 45 67"
               />
             </div>
+            {user && <Link href="/profile" className="-mt-2 inline-block text-xs font-semibold text-emerald-600 underline underline-offset-2">
+              {lang === 'en' ? 'Change these details in your profile' : lang === 'ru' ? 'Измените данные в профиле' : 'Bu məlumatları profilinizdən dəyişə bilərsiniz'}
+            </Link>}
 
             {joinFeedback && (
               <div className="rounded-xl bg-red-500/15 px-3.5 py-2.5 text-xs font-semibold text-red-500">
@@ -991,7 +1078,7 @@ export function LandingPageClient({
               </button>
               <button
                 type="submit"
-                disabled={joinState !== 'idle'}
+                disabled={joinState !== 'idle' || joinProfileLoading}
                 className="btn-fill btn-fill-emerald inline-flex min-w-[160px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
               >
                 {joinState === 'loading' ? (
@@ -1015,6 +1102,35 @@ export function LandingPageClient({
               </button>
             </div>
           </form>
+        </div>
+      </div>
+
+      <div className={`modal-overlay fixed inset-0 z-[80] items-center justify-center p-4 ${organizerProfileOpen ? 'flex' : 'hidden'}`} role="dialog" aria-modal="true">
+        <div className="surface-card relative w-full max-w-sm rounded-3xl p-6">
+          <button type="button" onClick={() => setOrganizerProfileOpen(false)} className="t-muted absolute right-4 top-4 rounded-full p-2" aria-label={lang === 'en' ? 'Close' : lang === 'ru' ? 'Закрыть' : 'Bağla'}>
+            <span aria-hidden="true">×</span>
+          </button>
+          <p className="t-muted text-xs font-semibold uppercase tracking-wider">{lang === 'en' ? 'Organizer profile' : lang === 'ru' ? 'Профиль организатора' : 'Təşkilatçı profili'}</p>
+          {organizerProfileLoading ? (
+            <p className="t-muted mt-4 text-sm">{lang === 'en' ? 'Loading…' : lang === 'ru' ? 'Загружается…' : 'Yüklənir…'}</p>
+          ) : organizerProfile ? (
+            <>
+              <h3 className="t-ink mt-3 text-xl font-bold">{organizerProfile.full_name}</h3>
+              <p className="t-muted mt-1 text-sm">{organizerProfile.district} · {organizerProfile.position}</p>
+              <div className="mt-4 flex items-center gap-1" aria-label={`${organizerProfile.rating.toFixed(1)} / 5`}>
+                {Array.from({ length: 5 }, (_, index) => user && user.id !== organizerProfileId ? (
+                  <button key={index} type="button" onClick={() => void submitOrganizerRating(index + 1)} disabled={organizerRatingSaving}
+                    aria-label={`${index + 1} / 5`} className={`text-xl leading-none disabled:opacity-50 ${index < Math.round(organizerProfile.rating) ? 'text-amber-400' : 't-muted'}`}>★</button>
+                ) : <span key={index} className={index < Math.round(organizerProfile.rating) ? 'text-amber-400' : 't-muted'}>★</span>)}
+                <span className="t-ink ml-2 text-sm font-bold">{organizerProfile.rating.toFixed(1)} / 5</span>
+              </div>
+              {organizerRatingMessage && <p className="t-muted mt-2 text-xs" role="status">{organizerRatingMessage}</p>}
+              {!user && <Link href="/login" className="mt-2 inline-block text-xs font-semibold text-emerald-600 underline">{lang === 'en' ? 'Sign in to rate' : lang === 'ru' ? 'Войдите, чтобы оценить' : 'Qiymətləndirmək üçün daxil olun'}</Link>}
+              {user?.id === organizerProfileId && <p className="t-muted mt-2 text-xs">{lang === 'en' ? 'You cannot rate your own profile.' : lang === 'ru' ? 'Нельзя оценить свой профиль.' : 'Öz profilinizi qiymətləndirə bilməzsiniz.'}</p>}
+            </>
+          ) : (
+            <p className="t-muted mt-4 text-sm">{lang === 'en' ? 'Profile information is unavailable.' : lang === 'ru' ? 'Данные профиля недоступны.' : 'Profil məlumatı tapılmadı.'}</p>
+          )}
         </div>
       </div>
 
@@ -1089,7 +1205,7 @@ export function LandingPageClient({
                     const nextFormat = e.target.value as MatchFormat;
                     const limit = (nextFormat === '5v5' ? 10 : nextFormat === '7v7' ? 14 : 12) - 1;
                     setCreateFormat(nextFormat);
-                    setCreateNeededCount((current) => String(Math.min(Number(current) || 1, limit)));
+                    setCreateNeededCount((current) => String(Math.min(Number(current) || 0, limit)));
                     setCreateRoleCounts((counts) => {
                       const next = { ...counts };
                       let remaining = limit;
@@ -1116,12 +1232,12 @@ export function LandingPageClient({
                   id="createNeededCount"
                   type="number"
                   required
-                  min={1}
+                  min={0}
                   max={(createFormat === '5v5' ? 10 : createFormat === '7v7' ? 14 : 12) - 1}
                   value={createNeededCount}
                   onChange={(event) => {
                     const formatLimit = (createFormat === '5v5' ? 10 : createFormat === '7v7' ? 14 : 12) - 1;
-                    const nextTotal = Math.min(formatLimit, Math.max(1, Number(event.target.value) || 1));
+                    const nextTotal = Math.min(formatLimit, Math.max(0, Number(event.target.value) || 0));
                     setCreateNeededCount(String(nextTotal));
                     setCreateRoleCounts((counts) => {
                       const next = { gk: 0, def: 0, fwd: 0, player: 0 };
@@ -1150,10 +1266,10 @@ export function LandingPageClient({
                         aria-label={`${roleLabel(lang, role)} ${lang === 'en' ? 'count' : lang === 'ru' ? 'количество' : 'sayı'}`}
                         type="number"
                         min={0}
-                        max={Number(createNeededCount) || 1}
+                        max={Number(createNeededCount)}
                         value={createRoleCounts[role]}
                         onChange={(event) => setCreateRoleCounts((counts) => {
-                          const totalLimit = Number(createNeededCount) || 1;
+                          const totalLimit = Number(createNeededCount);
                           const next = { ...counts, [role]: Math.min(totalLimit, Math.max(0, Number(event.target.value) || 0)) };
                           let overflow = Object.values(next).reduce((sum, count) => sum + count, 0) - totalLimit;
                           for (const otherRole of ['gk', 'def', 'fwd'] as const) {

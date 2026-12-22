@@ -36,6 +36,7 @@ export default function ProfilePage() {
   const [phone, setPhone] = useState('');
   const [district, setDistrict] = useState('Nərimanov');
   const [position, setPosition] = useState<ProfilePosition>('MID');
+  const [rating, setRating] = useState(5);
   const [savingProfile, setSavingProfile] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
@@ -82,6 +83,7 @@ export default function ProfilePage() {
         setPhone(profileRes.data.phone || '');
         setDistrict(profileRes.data.district || 'Nərimanov');
         setPosition((profileRes.data.position as ProfilePosition) || 'MID');
+        setRating(Math.max(0, Math.min(5, Number(profileRes.data.rating ?? 5))));
       }
 
       const ownMatches = (matchesRes.data as MyMatch[]) ?? [];
@@ -274,6 +276,16 @@ export default function ProfilePage() {
                   <option value="DEF">DEF (Müdafiəçi)</option>
                   <option value="GK">GK (Qapıçı)</option>
                 </select>
+              </div>
+            </div>
+
+            <div className="t-bg-soft t-border rounded-xl border px-3 py-3">
+              <div className="t-muted text-xs font-semibold">{lang === 'en' ? 'Player rating' : lang === 'ru' ? 'Рейтинг игрока' : 'Oyunçu reytinqi'}</div>
+              <div className="mt-1 flex items-center gap-1" aria-label={`${rating.toFixed(1)} / 5`}>
+                {Array.from({ length: 5 }, (_, index) => (
+                  <span key={index} className={index < Math.round(rating) ? 'text-amber-400' : 't-muted'}>★</span>
+                ))}
+                <span className="t-ink ml-1 text-xs font-bold">{rating.toFixed(1)} / 5</span>
               </div>
             </div>
 
