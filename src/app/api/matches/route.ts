@@ -85,6 +85,11 @@ export async function POST(request: Request) {
   }
 
   const { venue, district, format, role_counts, needed_count, time, price, urgent, day, pitch_id } = parsed.data;
+  if (day === 'today') {
+    const earliest = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baku', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+      .format(new Date(Date.now() + 15 * 60 * 1000));
+    if (time < earliest) return NextResponse.json({ error: 'Oyun vaxtı indiki vaxtdan ən azı 15 dəqiqə sonra olmalıdır.' }, { status: 400 });
+  }
   const maxPlayers = format === '5v5' ? 10 : format === '7v7' ? 14 : 12;
   const roles = (Object.keys(role_counts) as Array<keyof typeof role_counts>).filter((key) => role_counts[key] > 0);
   const allocatedPlayers = Object.values(role_counts).reduce((sum, count) => sum + count, 0);

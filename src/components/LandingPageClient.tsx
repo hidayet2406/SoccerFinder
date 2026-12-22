@@ -11,6 +11,11 @@ import type { LiveMetrics, MatchFormat, MatchItem, PitchItem } from '@/lib/types
 import { Navbar } from './Navbar';
 import { HeroCanvas } from './HeroCanvas';
 
+function getBakuTimeAfter(minutes: number) {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baku', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .format(new Date(Date.now() + minutes * 60_000));
+}
+
 interface LandingPageClientProps {
   initialMatches: MatchItem[];
   initialPitches: PitchItem[];
@@ -35,6 +40,8 @@ export function LandingPageClient({
 
   const [activeFormat, setActiveFormat] = useState<'all' | MatchFormat>('all');
   const [urgentOnly, setUrgentOnly] = useState(false);
+  const [myGamesOnly, setMyGamesOnly] = useState(false);
+  const [editingMatch, setEditingMatch] = useState<MatchItem | null>(null);
   const [pinnedMatchId, setPinnedMatchId] = useState<string | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number>(0);
 
@@ -59,7 +66,7 @@ export function LandingPageClient({
   const [createRoleCounts, setCreateRoleCounts] = useState<Record<'gk' | 'def' | 'fwd' | 'player', number>>({ gk: 1, def: 0, fwd: 0, player: 0 });
   const createRoles = (['gk', 'def', 'fwd'] as const).filter((role) => createRoleCounts[role] > 0);
   const createRole = createRoles[0] ?? 'gk';
-  const [createTime, setCreateTime] = useState('21:30');
+  const [createTime, setCreateTime] = useState(() => getBakuTimeAfter(15));
   const [createPrice, setCreatePrice] = useState('12');
   const [createUrgent, setCreateUrgent] = useState(true);
   const [createState, setCreateState] = useState<'idle' | 'loading' | 'success'>('idle');
@@ -166,8 +173,26 @@ export function LandingPageClient({
   const filteredMatches = matches.filter((m) => {
     const okFormat = activeFormat === 'all' || m.format === activeFormat;
     const okUrgent = !urgentOnly || m.urgent;
-    return okFormat && okUrgent;
+    const okMine = !myGamesOnly || (!!user && m.organizer_id === user.id);
+    return okFormat && okUrgent && okMine;
   });
+
+  const openEditMatch = (match: MatchItem) => {
+    setEditingMatch(match);
+    setCreateVenue(match.venue);
+    setCreateDistrict(match.district);
+    setCreateFormat(match.format);
+    setCreateNeededCount(String(Math.max(1, match.max - match.filled)));
+    const roleCounts = { gk: 0, def: 0, fwd: 0, player: 0, ...(match.roleCounts ?? {}) };
+    if (!Object.values(roleCounts).some((count) => count > 0)) roleCounts[match.role] = Math.max(1, match.max - match.filled);
+    setCreateRoleCounts(roleCounts);
+    setCreateTime(match.time.slice(0, 5));
+    setCreatePrice(String(match.price));
+    setCreateUrgent(match.urgent);
+    setCreateFeedback(null);
+    setCreateState('idle');
+    setCreateOpen(true);
+  };
 
   const openJoinModal = (m: MatchItem) => {
     setJoinMatch(m);
@@ -257,6 +282,15 @@ export function LandingPageClient({
       return;
     }
 
+    const [hours, minutes] = createTime.split(':').map(Number);
+    const selectedMinutes = hours * 60 + minutes;
+    const [minHours, minMinute] = getBakuTimeAfter(15).split(':').map(Number);
+    const minMinutes = minHours * 60 + minMinute;
+    if (!editingMatch && selectedMinutes < minMinutes) {
+      setCreateFeedback(lang === 'en' ? 'Choose a time at least 15 minutes from now.' : lang === 'ru' ? 'Выберите время минимум через 15 минут.' : 'Oyun vaxtı indiki vaxtdan ən azı 15 dəqiqə sonra olmalıdır.');
+      return;
+    }
+
     setCreateFeedback(null);
     setCreateState('loading');
 
@@ -275,8 +309,8 @@ export function LandingPageClient({
 
     if (usingSupabase) {
       try {
-        const res = await fetch('/api/matches', {
-          method: 'POST',
+        const res = await fetch(editingMatch ? `/api/matches/${editingMatch.id}` : '/api/matches', {
+          method: editingMatch ? 'PATCH' : 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
@@ -287,7 +321,8 @@ export function LandingPageClient({
           return;
         }
         const created: MatchItem = data.match;
-        setMatches((prev) => [created, ...prev]);
+        setMatches((prev) => editingMatch ? prev.map((match) => match.id === created.id ? created : match) : [created, ...prev]);
+        setEditingMatch(null);
         setPinnedMatchId(created.id);
         setCreateState('success');
         setTimeout(() => {
@@ -558,6 +593,10 @@ export function LandingPageClient({
                 </button>
                 <span className="t-ink text-xs font-semibold sm:text-sm">{t.urgent_only}</span>
               </label>
+              {user && <button type="button" onClick={() => setMyGamesOnly((value) => !value)} aria-pressed={myGamesOnly}
+                className={`surface-card rounded-full px-3.5 py-1.5 text-xs font-semibold sm:text-sm ${myGamesOnly ? 'text-emerald-500' : 't-ink'}`}>
+                {lang === 'en' ? 'My games' : lang === 'ru' ? 'Мои игры' : 'Mənim oyunlarım'}
+              </button>}
             </div>
           </div>
 
@@ -662,16 +701,17 @@ export function LandingPageClient({
 
                           <button
                             type="button"
-                            disabled={isFull}
+                            disabled={isFull && m.organizer_id !== user?.id}
                             onClick={(e) => {
                               e.stopPropagation();
-                              openJoinModal(m);
+                              if (m.organizer_id && m.organizer_id === user?.id) openEditMatch(m);
+                              else openJoinModal(m);
                             }}
                             className={`join-open-btn btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-xs font-semibold ${
-                              isFull ? 'cursor-not-allowed opacity-50' : ''
+                              isFull && m.organizer_id !== user?.id ? 'cursor-not-allowed opacity-50' : ''
                             }`}
                           >
-                            {isFull ? t.roster_full : t.join_btn}
+                            {m.organizer_id && m.organizer_id === user?.id ? (lang === 'en' ? 'Edit' : lang === 'ru' ? 'Редактировать' : 'Redaktə et') : isFull ? t.roster_full : t.join_btn}
                           </button>
                         </div>
                       </div>
@@ -999,7 +1039,7 @@ export function LandingPageClient({
             <span>+</span>
             <span>{t.cta_create}</span>
           </span>
-          <h3 className="t-ink mt-3 text-xl font-bold">{t.modal_create_title}</h3>
+          <h3 className="t-ink mt-3 text-xl font-bold">{editingMatch ? (lang === 'en' ? 'Edit game' : lang === 'ru' ? 'Редактировать игру' : 'Oyunu redaktə et') : t.modal_create_title}</h3>
 
           <form onSubmit={handleCreateSubmit} className="mt-5 space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1104,16 +1144,19 @@ export function LandingPageClient({
                         aria-label={`${roleLabel(lang, role)} ${lang === 'en' ? 'count' : lang === 'ru' ? 'количество' : 'sayı'}`}
                         type="number"
                         min={0}
-                        max={Math.max(
-                          createRoleCounts[role],
-                          (Number(createNeededCount) || 1) -
-                            (Object.values(createRoleCounts).reduce((sum, count) => sum + count, 0) - createRoleCounts[role])
-                        )}
+                        max={Number(createNeededCount) || 1}
                         value={createRoleCounts[role]}
                         onChange={(event) => setCreateRoleCounts((counts) => {
-                          const otherCounts = Object.entries(counts).filter(([key]) => key !== role).reduce((sum, [, count]) => sum + count, 0);
-                          const available = Math.max(0, (Number(createNeededCount) || 1) - otherCounts);
-                          return { ...counts, [role]: Math.min(available, Math.max(0, Number(event.target.value) || 0)) };
+                          const totalLimit = Number(createNeededCount) || 1;
+                          const next = { ...counts, [role]: Math.min(totalLimit, Math.max(0, Number(event.target.value) || 0)) };
+                          let overflow = Object.values(next).reduce((sum, count) => sum + count, 0) - totalLimit;
+                          for (const otherRole of ['gk', 'def', 'fwd'] as const) {
+                            if (otherRole === role || overflow <= 0) continue;
+                            const reduction = Math.min(next[otherRole], overflow);
+                            next[otherRole] -= reduction;
+                            overflow -= reduction;
+                          }
+                          return next;
                         })}
                         className="number-input-no-spinner t-bg-soft t-border t-ink w-20 rounded-lg border px-2 py-1.5 text-right tabular-nums"
                       />
@@ -1126,11 +1169,13 @@ export function LandingPageClient({
               </div>
               <div>
                 <label htmlFor="createTime" className="t-muted block text-xs font-semibold">
-                  {t.field_time}
+                  {t.field_time} {editingMatch ? '' : (lang === 'en' ? '(at least 15 minutes from now)' : lang === 'ru' ? '(минимум через 15 минут)' : '(ən azı 15 dəqiqə sonra)')}
                 </label>
                 <input
                   id="createTime"
-                  type="text"
+                  type="time"
+                  step={900}
+                  min={getBakuTimeAfter(15)}
                   value={createTime}
                   onChange={(e) => setCreateTime(e.target.value)}
                   className="t-bg-soft t-border t-ink tabular-nums mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
