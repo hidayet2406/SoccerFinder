@@ -15,8 +15,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!data) return NextResponse.json({ error: 'Profil tapılmadı.' }, { status: 404 });
   let userRating: number | null = null;
   if (user) {
-    const { data: vote } = await supabase.from('profile_ratings').select('rating').eq('profile_id', id).eq('rater_id', user.id).maybeSingle();
-    userRating = vote?.rating ?? null;
+    const { data: vote } = await supabase.rpc('get_my_profile_rating', { p_profile_id: id });
+    userRating = vote ?? null;
   }
   return NextResponse.json({ profile: {
     full_name: data.full_name || 'Oyun təşkilatçısı',

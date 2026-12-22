@@ -19,15 +19,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { data: profile } = await supabase.from('profiles').select('id').eq('id', profileId).maybeSingle();
   if (!profile) return NextResponse.json({ error: 'Profil tapılmadı.' }, { status: 404 });
 
-  const { error } = await supabase.from('profile_ratings').upsert({
-    profile_id: profileId,
-    rater_id: user.id,
-    rating: parsed.data.rating,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: 'profile_id,rater_id' });
+  const { data: rating, error } = await supabase.rpc('submit_profile_rating', {
+    p_profile_id: profileId,
+    p_rating: parsed.data.rating,
+  });
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-
-  const { data: updatedProfile } = await supabase.from('profiles').select('rating').eq('id', profileId).single();
-  if (!updatedProfile) return NextResponse.json({ error: 'Reytinq yenilənmədi.' }, { status: 500 });
-  return NextResponse.json({ rating: Number(updatedProfile.rating) });
+  if (rating === null || rating === undefined) return NextResponse.json({ error: 'Reytinq yenilənmədi.' }, { status: 500 });
+  return NextResponse.json({ rating: Number(rating) });
 }
