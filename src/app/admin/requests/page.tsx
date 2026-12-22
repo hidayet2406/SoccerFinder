@@ -101,7 +101,7 @@ export default function AdminRequestsPage() {
   };
 
   if (requestsResource.loading) return <TableSkeleton rows={5} />;
-  if (requestsResource.error) return <ErrorState onRetry={requestsResource.reload} />;
+  if (requestsResource.error) return <ErrorState onRetry={requestsResource.reload} message={requestsResource.error} />;
   if (viewState === 'empty') return <EmptyState hasFilters={false} />;
 
   return (

@@ -145,7 +145,7 @@ export default function AdminMatchesPage() {
   };
 
   if (matchesResource.loading || requestsResource.loading) return <TableSkeleton rows={6} />;
-  if (matchesResource.error || requestsResource.error) return <ErrorState onRetry={() => { matchesResource.reload(); requestsResource.reload(); }} />;
+  if (matchesResource.error || requestsResource.error) return <ErrorState onRetry={() => { matchesResource.reload(); requestsResource.reload(); }} message={matchesResource.error || requestsResource.error} />;
   if (viewState === 'empty') return <EmptyState hasFilters={false} />;
 
   return (

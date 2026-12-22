@@ -545,7 +545,7 @@ export function EmptyState({
   );
 }
 
-export function ErrorState({ onRetry }: { onRetry: () => void }) {
+export function ErrorState({ onRetry, message }: { onRetry: () => void; message?: string | null }) {
   const { lang } = useApp();
   const ad = ADMIN_I18N[lang];
 
@@ -555,7 +555,7 @@ export function ErrorState({ onRetry }: { onRetry: () => void }) {
         <AlertTriangle className="h-6 w-6" />
       </span>
       <h3 className="t-ink mt-4 text-base font-bold">{ad.common.errorTitle}</h3>
-      <p className="t-muted mt-1.5 max-w-md text-sm">{ad.common.errorDesc}</p>
+      <p className="t-muted mt-1.5 max-w-md text-sm">{message || ad.common.errorDesc}</p>
       <button
         type="button"
         onClick={onRetry}

@@ -111,7 +111,7 @@ export default function AdminUsersPage() {
   };
 
   if (usersResource.loading) return <TableSkeleton rows={6} />;
-  if (usersResource.error) return <ErrorState onRetry={usersResource.reload} />;
+  if (usersResource.error) return <ErrorState onRetry={usersResource.reload} message={usersResource.error} />;
   if (viewState === 'empty') return <EmptyState hasFilters={false} />;
 
   return (

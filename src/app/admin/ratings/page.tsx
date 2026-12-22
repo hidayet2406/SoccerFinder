@@ -69,7 +69,7 @@ export default function AdminRatingsPage() {
   };
 
   if (ratingsResource.loading) return <TableSkeleton rows={4} />;
-  if (ratingsResource.error) return <ErrorState onRetry={ratingsResource.reload} />;
+  if (ratingsResource.error) return <ErrorState onRetry={ratingsResource.reload} message={ratingsResource.error} />;
   if (viewState === 'empty') return <EmptyState hasFilters={false} />;
 
   return (

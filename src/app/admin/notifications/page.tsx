@@ -49,7 +49,7 @@ export default function AdminNotificationsPage() {
   const retryFailed = (_id: string) => logsResource.reload();
 
   if (logsResource.loading) return <TableSkeleton rows={4} />;
-  if (logsResource.error) return <ErrorState onRetry={logsResource.reload} />;
+  if (logsResource.error) return <ErrorState onRetry={logsResource.reload} message={logsResource.error} />;
   if (viewState === 'empty') return <EmptyState hasFilters={false} />;
 
   return (

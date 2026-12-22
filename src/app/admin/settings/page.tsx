@@ -55,7 +55,7 @@ export default function AdminSettingsPage() {
   };
 
   if (settingsResource.loading) return <TableSkeleton rows={4} />;
-  if (settingsResource.error) return <ErrorState onRetry={settingsResource.reload} />;
+  if (settingsResource.error) return <ErrorState onRetry={settingsResource.reload} message={settingsResource.error} />;
   if (viewState === 'empty') return <EmptyState hasFilters={false} />;
 
   return (

@@ -78,7 +78,7 @@ export default function AdminGoalkeepersPage() {
   };
 
   if (listingsResource.loading) return <TableSkeleton rows={4} />;
-  if (listingsResource.error) return <ErrorState onRetry={listingsResource.reload} />;
+  if (listingsResource.error) return <ErrorState onRetry={listingsResource.reload} message={listingsResource.error} />;
   if (viewState === 'empty') return <EmptyState hasFilters={false} />;
 
   return (

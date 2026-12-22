@@ -150,7 +150,7 @@ export default function AdminOverviewPage() {
   }
 
   if (usersResource.error || matchesResource.error || requestsResource.error || goalkeepersResource.error || ratingsResource.error || viewState === 'error') {
-    return <ErrorState onRetry={() => { usersResource.reload(); matchesResource.reload(); requestsResource.reload(); goalkeepersResource.reload(); ratingsResource.reload(); setViewState('ready'); }} />;
+    return <ErrorState onRetry={() => { usersResource.reload(); matchesResource.reload(); requestsResource.reload(); goalkeepersResource.reload(); ratingsResource.reload(); setViewState('ready'); }} message={usersResource.error || matchesResource.error || requestsResource.error || goalkeepersResource.error || ratingsResource.error} />;
   }
 
   if (viewState === 'empty') {

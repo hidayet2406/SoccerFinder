@@ -47,7 +47,7 @@ export default function AdminAuditPage() {
   }, [moduleFilter, search, auditResource.items]);
 
   if (auditResource.loading) return <TableSkeleton rows={5} />;
-  if (auditResource.error) return <ErrorState onRetry={auditResource.reload} />;
+  if (auditResource.error) return <ErrorState onRetry={auditResource.reload} message={auditResource.error} />;
   if (viewState === 'empty') return <EmptyState hasFilters={false} />;
 
   return (

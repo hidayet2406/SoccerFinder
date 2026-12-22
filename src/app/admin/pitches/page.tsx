@@ -109,7 +109,7 @@ export default function AdminPitchesPage() {
   };
 
   if (pitchesResource.loading) return <TableSkeleton rows={5} />;
-  if (pitchesResource.error) return <ErrorState onRetry={pitchesResource.reload} />;
+  if (pitchesResource.error) return <ErrorState onRetry={pitchesResource.reload} message={pitchesResource.error} />;
   if (viewState === 'empty') return <EmptyState hasFilters={false} />;
 
   return (
