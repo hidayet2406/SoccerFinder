@@ -27,7 +27,7 @@ import {
 import { useApp } from '@/components/AppProviders';
 import type { Lang } from '@/lib/types';
 import { ADMIN_I18N } from '@/lib/admin-i18n';
-import { type AdminMatch, type AdminPitch, type AdminUser } from '@/lib/admin-mock-data';
+import { type AdminJoinRequest, type AdminMatch, type AdminPitch, type AdminUser } from '@/lib/admin-mock-data';
 import { useAdmin, useAdminResource, type AdminViewState } from './AdminContext';
 import { SoccerFinderBrand, ToastContainer } from './AdminUI';
 
@@ -42,7 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'overview', href: '/admin', icon: LayoutDashboard },
   { key: 'users', href: '/admin/users', icon: Users },
   { key: 'matches', href: '/admin/matches', icon: CalendarDays },
-  { key: 'requests', href: '/admin/requests', icon: UserCheck, badge: 3 },
+  { key: 'requests', href: '/admin/requests', icon: UserCheck },
   { key: 'pitches', href: '/admin/pitches', icon: MapPin },
   { key: 'goalkeepers', href: '/admin/goalkeepers', icon: Shield },
   { key: 'ratings', href: '/admin/ratings', icon: Star },
@@ -59,6 +59,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const usersResource = useAdminResource<AdminUser[]>('users', []);
   const matchesResource = useAdminResource<AdminMatch[]>('matches', []);
   const pitchesResource = useAdminResource<AdminPitch[]>('pitches', []);
+  const requestsResource = useAdminResource<AdminJoinRequest[]>('requests', []);
+  const pendingRequestsCount = requestsResource.items.filter((request) => request.status === 'pending').length;
   const ad = ADMIN_I18N[lang];
 
   const [collapsed, setCollapsed] = useState(false);
@@ -200,9 +202,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? 'text-emerald-500' : ''}`} />
                   {!collapsed && <span className="truncate">{ad.nav[item.key]}</span>}
                 </span>
-                {!collapsed && item.badge && (
-                  <span className="tabular-nums rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                    {item.badge}
+                {!collapsed && item.href === '/admin/requests' && pendingRequestsCount > 0 && (
+                  <span className="tabular-nums rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white" aria-label={`${pendingRequestsCount} pending requests`}>
+                    {pendingRequestsCount}
                   </span>
                 )}
               </Link>
@@ -298,9 +300,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                       <Icon className="h-4 w-4" />
                       <span>{ad.nav[item.key]}</span>
                     </span>
-                    {item.badge && (
-                      <span className="tabular-nums rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                        {item.badge}
+                    {item.href === '/admin/requests' && pendingRequestsCount > 0 && (
+                      <span className="tabular-nums rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white" aria-label={`${pendingRequestsCount} pending requests`}>
+                        {pendingRequestsCount}
                       </span>
                     )}
                   </Link>
@@ -315,13 +317,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 <Home className="h-4 w-4 text-emerald-500" />
                 <span>{ad.backToApp}</span>
               </Link>
-              <Link
-                href="/admin/login"
-                className="surface-card flex items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-semibold text-rose-500"
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="surface-card flex w-full items-center justify-center gap-2 rounded-2xl px-3 py-2.5 text-xs font-semibold text-rose-500"
               >
                 <LogOut className="h-4 w-4" />
                 <span>{ad.logout}</span>
-              </Link>
+              </button>
             </div>
           </div>
         </div>
