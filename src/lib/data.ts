@@ -12,6 +12,9 @@ function mapDbMatchToItem(row: Record<string, unknown>): MatchItem {
     match_date: row.match_date ? String(row.match_date) : undefined,
     time: String(row.start_time),
     format: (row.format as MatchFormat) || '6v6',
+    required_skill_level: (['amateur', 'intermediate', 'professional'].includes(String(row.required_skill_level))
+      ? row.required_skill_level
+      : 'amateur') as MatchItem['required_skill_level'],
     role: (['gk', 'def', 'fwd', 'player'].includes(String(row.needed_role))
       ? String(row.needed_role)
       : 'player') as MatchItem['role'],

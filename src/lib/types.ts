@@ -13,6 +13,7 @@ export interface MatchItem {
   match_date?: string;
   time: string;
   format: MatchFormat;
+  required_skill_level?: SkillLevel;
   role: 'gk' | 'def' | 'fwd' | 'player';
   roles?: Array<'gk' | 'def' | 'fwd' | 'player'>;
   roleCounts?: Partial<Record<'gk' | 'def' | 'fwd' | 'player', number>>;

@@ -4,6 +4,7 @@ export const createMatchSchema = z.object({
   venue: z.string().trim().min(2, 'Meydança adı ən az 2 simvol olmalıdır').max(100),
   district: z.string().trim().min(2, 'Rayon adı ən az 2 simvol olmalıdır').max(60),
   format: z.enum(['5v5', '6v6', '7v7']),
+  required_skill_level: z.enum(['amateur', 'intermediate', 'professional']).default('amateur'),
   role: z.enum(['gk', 'def', 'fwd', 'player']),
   role_counts: z.object({
     gk: z.coerce.number().int().min(0).max(21),

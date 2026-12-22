@@ -13,7 +13,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const parsed = createMatchSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Validasiya xətası.' }, { status: 400 });
   const { id } = await params;
-  const { venue, district, format, role_counts, needed_count, time, price, urgent, match_date } = parsed.data;
+  const { venue, district, format, required_skill_level, role_counts, needed_count, time, price, urgent, match_date } = parsed.data;
   const today = getBakuDate();
   if (match_date < today) return NextResponse.json({ error: 'Oyun tarixi keçmiş tarix ola bilməz.' }, { status: 400 });
   if (match_date === today) {
@@ -27,7 +27,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (allocated !== needed_count || needed_count >= maxPlayers) return NextResponse.json({ error: 'Oyunçu sayı və mövqelər düzgün deyil.' }, { status: 400 });
   const day = match_date === today ? 'today' : 'tomorrow';
   const { data, error } = await supabase.from('matches').update({
-    venue, district, format, match_date, start_time: time, day_label: day,
+    venue, district, format, required_skill_level, match_date, start_time: time, day_label: day,
     needed_role: roles[0], needed_roles: roles, needed_role_counts: role_counts,
     needed_count, max_players: maxPlayers, filled_players: Math.max(0, maxPlayers - needed_count),
     price_per_player: price, is_urgent: urgent, status: 'open',
@@ -38,6 +38,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     id: data.id, pitch_id: data.pitch_id, venue: data.venue, district: data.district,
     day: data.day_label, match_date: data.match_date, time: data.start_time, format: data.format,
     role: data.needed_role, roles: data.needed_roles ?? [data.needed_role], roleCounts: data.needed_role_counts ?? {},
+    required_skill_level: data.required_skill_level ?? 'amateur',
     price: data.price_per_player, urgent: data.is_urgent, filled: data.filled_players, max: data.max_players,
     amenities: data.amenities ?? [], host: data.organizer_name, rating: data.organizer_rating,
     organizer_id: data.organizer_id, status: data.status,

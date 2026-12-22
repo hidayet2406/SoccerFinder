@@ -9,7 +9,7 @@ import { useApp } from './AppProviders';
 import { roleLabel } from '@/lib/i18n';
 import { formatMatchDate, getBakuDate } from '@/lib/match-date';
 import { BAKU_DISTRICTS } from '@/lib/seed-data';
-import type { LiveMetrics, MatchFormat, MatchItem, PitchItem } from '@/lib/types';
+import type { LiveMetrics, MatchFormat, MatchItem, PitchItem, SkillLevel } from '@/lib/types';
 import { Navbar } from './Navbar';
 import { HeroCanvas } from './HeroCanvas';
 
@@ -18,6 +18,12 @@ function getBakuTimeAfter(minutes: number) {
   const roundedTime = Math.ceil(requestedTime / 60_000) * 60_000;
   return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baku', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     .format(new Date(roundedTime));
+}
+
+function skillLevelLabel(lang: 'az' | 'en' | 'ru', level: SkillLevel) {
+  if (lang === 'en') return level === 'professional' ? 'Professional' : level === 'intermediate' ? 'Intermediate' : 'Amateur';
+  if (lang === 'ru') return level === 'professional' ? 'Профессионал' : level === 'intermediate' ? 'Средний' : 'Любитель';
+  return level === 'professional' ? 'Peşəkar' : level === 'intermediate' ? 'Orta' : 'Həvəskar';
 }
 
 interface LandingPageClientProps {
@@ -74,6 +80,7 @@ export function LandingPageClient({
   const [createVenue, setCreateVenue] = useState('');
   const [createDistrict, setCreateDistrict] = useState(BAKU_DISTRICTS[0]);
   const [createFormat, setCreateFormat] = useState<MatchFormat>('6v6');
+  const [createSkillLevel, setCreateSkillLevel] = useState<SkillLevel>('amateur');
   const [createNeededCount, setCreateNeededCount] = useState('1');
   const [createRoleCounts, setCreateRoleCounts] = useState<Record<'gk' | 'def' | 'fwd' | 'player', number>>({ gk: 1, def: 0, fwd: 0, player: 0 });
   const createRoles = (['gk', 'def', 'fwd'] as const).filter((role) => createRoleCounts[role] > 0);
@@ -196,6 +203,7 @@ export function LandingPageClient({
     setCreateVenue(match.venue);
     setCreateDistrict(match.district);
     setCreateFormat(match.format);
+    setCreateSkillLevel(match.required_skill_level ?? 'amateur');
     setCreateNeededCount(String(Math.max(1, match.max - match.filled)));
     const roleCounts = { gk: 0, def: 0, fwd: 0, player: 0, ...(match.roleCounts ?? {}) };
     if (!Object.values(roleCounts).some((count) => count > 0)) roleCounts[match.role] = Math.max(1, match.max - match.filled);
@@ -413,6 +421,7 @@ export function LandingPageClient({
       venue: createVenue.trim(),
       district: createDistrict.trim() || 'Bakı',
       format: createFormat,
+      required_skill_level: createSkillLevel,
       role: createRole,
       role_counts: createRoleCounts,
       needed_count: Number(createNeededCount),
@@ -466,6 +475,7 @@ export function LandingPageClient({
         match_date: createDate,
         time: payload.time,
         format: createFormat,
+        required_skill_level: createSkillLevel,
         role: createRole,
         roles: createRoles,
         roleCounts: createRoleCounts,
@@ -493,7 +503,7 @@ export function LandingPageClient({
 
   return (
     <div ref={pageRef}>
-      <Navbar onOpenCreate={() => { setCreateFeedback(null); setCreateState('idle'); setCreateOpen(true); }} />
+      <Navbar onOpenCreate={() => { setCreateSkillLevel('amateur'); setCreateFeedback(null); setCreateState('idle'); setCreateOpen(true); }} />
       {authError && (
         <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
           <div role="alert" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
@@ -601,7 +611,7 @@ export function LandingPageClient({
               <button
                 id="heroCreateBtn"
                 type="button"
-                onClick={() => { setCreateFeedback(null); setCreateState('idle'); setCreateOpen(true); }}
+                onClick={() => { setCreateSkillLevel('amateur'); setCreateFeedback(null); setCreateState('idle'); setCreateOpen(true); }}
                 className="surface-card t-ink inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold transition hover:border-emerald-500/50 hover:text-emerald-500 sm:text-base"
               >
                 <svg className="h-4 w-4 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
@@ -766,6 +776,9 @@ export function LandingPageClient({
                       </span>
                       <span className="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-500">
                         {isFull ? t.roster_full : `${openSlots} · ${(m.roles?.length ? m.roles : [m.role]).map((role) => `${roleLabel(lang, role)}${m.roleCounts?.[role] ? ` (${m.roleCounts[role]})` : ''}`).join(', ')}`}
+                      </span>
+                      <span className="t-bg-soft t-muted rounded-lg px-2.5 py-1 font-medium">
+                        {lang === 'en' ? 'Level' : lang === 'ru' ? 'Уровень' : 'Səviyyə'} · {skillLevelLabel(lang, m.required_skill_level ?? 'amateur')}
                       </span>
                     </div>
 
@@ -1248,6 +1261,22 @@ export function LandingPageClient({
                   {BAKU_DISTRICTS.map((item) => <option key={item} value={item}>{item}</option>)}
                 </select>
               </div>
+            </div>
+
+            <div>
+              <label htmlFor="createSkillLevel" className="t-muted block text-xs font-semibold">
+                {lang === 'en' ? 'Required player level' : lang === 'ru' ? 'Уровень игроков' : 'Tələb olunan oyunçu səviyyəsi'}
+              </label>
+              <select
+                id="createSkillLevel"
+                value={createSkillLevel}
+                onChange={(event) => setCreateSkillLevel(event.target.value as SkillLevel)}
+                className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+              >
+                <option value="amateur">{skillLevelLabel(lang, 'amateur')}</option>
+                <option value="intermediate">{skillLevelLabel(lang, 'intermediate')}</option>
+                <option value="professional">{skillLevelLabel(lang, 'professional')}</option>
+              </select>
             </div>
 
             <div className="grid grid-cols-4 gap-3">

@@ -85,7 +85,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { venue, district, format, role_counts, needed_count, time, price, urgent, match_date, pitch_id } = parsed.data;
+  const { venue, district, format, required_skill_level, role_counts, needed_count, time, price, urgent, match_date, pitch_id } = parsed.data;
   const today = getBakuDate();
   if (match_date < today) return NextResponse.json({ error: 'Oyun tarixi keçmiş tarix ola bilməz.' }, { status: 400 });
   if (match_date === today) {
@@ -122,6 +122,7 @@ export async function POST(request: Request) {
       start_time: time,
       day_label: day,
       format,
+      required_skill_level,
       needed_role: roles[0],
       needed_roles: roles,
       needed_role_counts: role_counts,
@@ -159,6 +160,7 @@ export async function POST(request: Request) {
         match_date: data.match_date,
         time: data.start_time,
         format: data.format,
+        required_skill_level: data.required_skill_level ?? 'amateur',
         role: data.needed_role,
         roles: data.needed_roles ?? [data.needed_role],
         roleCounts: data.needed_role_counts ?? {},
