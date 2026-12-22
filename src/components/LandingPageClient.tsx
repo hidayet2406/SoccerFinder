@@ -83,6 +83,8 @@ export function LandingPageClient({
   const [joinFeedback, setJoinFeedback] = useState<string | null>(null);
   const [joinedRequests, setJoinedRequests] = useState<JoinedMatchRequest[]>([]);
   const [leavingRequestId, setLeavingRequestId] = useState<string | null>(null);
+  const [leaveConfirmRequest, setLeaveConfirmRequest] = useState<JoinedMatchRequest | null>(null);
+  const [leaveConfirmMessage, setLeaveConfirmMessage] = useState('');
   const [leaveFeedback, setLeaveFeedback] = useState<string | null>(null);
   const [organizerProfile, setOrganizerProfile] = useState<{ full_name: string; phone: string | null; skill_level: string; rating: number; user_rating: number | null } | null>(null);
   const [organizerProfileId, setOrganizerProfileId] = useState<string | null>(null);
@@ -455,7 +457,11 @@ export function LandingPageClient({
           ? 'Матч начнётся через 15 минут или раньше. Если вы выйдете сейчас, рейтинг профиля снизится на 1 звезду. Продолжить?'
           : 'Oyun 15 dəqiqə və ya daha az vaxta başlayır. İndi çıxsanız, profil reytinqiniz 1 ulduz azalacaq. Davam edilsin?')
       : (lang === 'en' ? 'Leave this match roster?' : lang === 'ru' ? 'Покинуть состав этой игры?' : 'Bu oyunun heyətindən çıxmaq istəyirsiniz?');
-    if (!window.confirm(prompt)) return;
+    if (leaveConfirmRequest?.id !== request.id) {
+      setLeaveConfirmRequest(request);
+      setLeaveConfirmMessage(prompt);
+      return;
+    }
 
     setLeavingRequestId(request.id);
     setLeaveFeedback(null);
@@ -464,6 +470,7 @@ export function LandingPageClient({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || t.state_error);
       setJoinedRequests((current) => current.filter((item) => item.id !== request.id));
+      setLeaveConfirmRequest(null);
       setLeaveFeedback(data.penaltyApplied
         ? (lang === 'en'
           ? 'You left the roster. Your profile rating was reduced by 1 star because the match starts within 15 minutes.'
@@ -800,7 +807,7 @@ export function LandingPageClient({
                 const minutesRemaining = Math.floor((kickoff - Date.now()) / 60_000);
                 const penaltyWarning = request.status === 'accepted' && minutesRemaining >= 0 && minutesRemaining <= 15;
                 return (
-                  <article key={request.id} className="surface-card rounded-2xl p-4 sm:p-5">
+                  <article key={request.id} className="match-card surface-card rounded-3xl p-5 sm:p-6">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <h3 className="t-ink truncate text-base font-bold">{match.venue}</h3>
@@ -902,6 +909,8 @@ export function LandingPageClient({
             ) : (
               filteredMatches.map((m) => {
                 const isPinned = pinnedMatchId === m.id;
+                const isOwnMatch = !!m.organizer_id && m.organizer_id === user?.id;
+                const blockedByRoster = !!user && joinedRequests.length > 0 && !isOwnMatch;
                 const openSlots = Math.max(0, m.max - m.filled);
                 const isFull = openSlots === 0;
                 const fillPct = Math.round((m.filled / m.max) * 100);
@@ -1002,17 +1011,18 @@ export function LandingPageClient({
 
                           <button
                             type="button"
-                            disabled={isFull && m.organizer_id !== user?.id}
+                            disabled={!isOwnMatch && (isFull || blockedByRoster)}
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (m.organizer_id && m.organizer_id === user?.id) openEditMatch(m);
+                              if (isOwnMatch) openEditMatch(m);
+                              else if (blockedByRoster) return;
                               else openJoinModal(m);
                             }}
-                            className={`join-open-btn btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-xs font-semibold ${
-                              isFull && m.organizer_id !== user?.id ? 'cursor-not-allowed opacity-50' : ''
+                            className={`join-open-btn btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-xs font-semibold disabled:pointer-events-none ${
+                              !isOwnMatch && (isFull || blockedByRoster) ? 'cursor-not-allowed opacity-45 grayscale' : ''
                             }`}
                           >
-                            {m.organizer_id && m.organizer_id === user?.id ? (lang === 'en' ? 'Edit' : lang === 'ru' ? 'Редактировать' : 'Redaktə et') : isFull ? t.roster_full : t.join_btn}
+                            {isOwnMatch ? (lang === 'en' ? 'Edit' : lang === 'ru' ? 'Редактировать' : 'Redaktə et') : blockedByRoster ? (lang === 'en' ? 'Leave current roster first' : lang === 'ru' ? 'Сначала выйдите из состава' : 'Əvvəlcə hazırkı heyətdən çıxın') : isFull ? t.roster_full : t.join_btn}
                           </button>
                         </div>
                       </div>
@@ -1318,6 +1328,41 @@ export function LandingPageClient({
               </button>
             </div>
           </form>
+        </div>
+      </div>
+
+      <div
+        className={`modal-overlay fixed inset-0 z-[90] items-center justify-center p-4 ${leaveConfirmRequest ? 'flex' : 'hidden'}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="leaveRosterTitle"
+        onClick={(event) => { if (event.target === event.currentTarget && !leavingRequestId) setLeaveConfirmRequest(null); }}
+      >
+        <div className="surface-card t-border relative w-full max-w-md rounded-3xl border p-6 shadow-2xl">
+          <h2 id="leaveRosterTitle" className="t-ink text-lg font-bold">
+            {lang === 'en' ? 'Leave this roster?' : lang === 'ru' ? 'Покинуть состав?' : 'Heyətdən çıxılsın?'}
+          </h2>
+          <p className="t-muted mt-3 text-sm">{leaveConfirmMessage}</p>
+          <div className="mt-6 flex justify-end gap-3">
+            <button
+              type="button"
+              disabled={Boolean(leavingRequestId)}
+              onClick={() => setLeaveConfirmRequest(null)}
+              className="t-muted rounded-full px-4 py-2.5 text-sm font-semibold hover:bg-emerald-500/10 disabled:opacity-50"
+            >
+              {lang === 'en' ? 'Cancel' : lang === 'ru' ? 'Отмена' : 'Ləğv et'}
+            </button>
+            <button
+              type="button"
+              disabled={Boolean(leavingRequestId)}
+              onClick={() => { if (leaveConfirmRequest) void handleLeaveJoinedMatch(leaveConfirmRequest); }}
+              className="rounded-full bg-rose-500 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-rose-600 disabled:opacity-50"
+            >
+              {leavingRequestId
+                ? (lang === 'en' ? 'Leaving…' : lang === 'ru' ? 'Выход…' : 'Çıxılır…')
+                : (lang === 'en' ? 'Leave roster' : lang === 'ru' ? 'Покинуть состав' : 'Kadrodan çıx')}
+            </button>
+          </div>
         </div>
       </div>
 

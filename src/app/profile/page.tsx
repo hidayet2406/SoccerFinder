@@ -114,6 +114,13 @@ export default function ProfilePage() {
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Fail closed: if an old cached UI still submits the form from the edit
+    // action, enter edit mode instead of saving the unchanged profile.
+    if (!editingProfile) {
+      setProfileMsg(null);
+      setEditingProfile(true);
+      return;
+    }
     setSavingProfile(true);
     setProfileMsg(null);
     try {
