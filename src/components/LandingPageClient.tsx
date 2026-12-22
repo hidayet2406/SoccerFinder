@@ -1098,31 +1098,29 @@ export function LandingPageClient({
             </div>
 
             <div>
-              <label htmlFor="joinName" className="t-muted block text-xs font-semibold uppercase tracking-wider">
+              <label htmlFor="joinName" className="t-muted block text-xs font-semibold">
                 {t.field_name}
               </label>
               <input
                 id="joinName"
                 type="text"
                 value={joinName}
-                readOnly
-                aria-readonly="true"
-                className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm"
+                disabled
+                className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm disabled:cursor-default disabled:opacity-100"
                 placeholder="Elvin Məmmədov"
               />
             </div>
 
             <div>
-              <label htmlFor="joinPhone" className="t-muted block text-xs font-semibold uppercase tracking-wider">
+              <label htmlFor="joinPhone" className="t-muted block text-xs font-semibold">
                 {t.field_phone}
               </label>
               <input
                 id="joinPhone"
                 type="tel"
                 value={joinPhone}
-                readOnly
-                aria-readonly="true"
-                className="t-bg-soft t-border t-ink tabular-nums mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm"
+                disabled
+                className="t-bg-soft t-border t-ink tabular-nums mt-1 w-full rounded-xl border px-3 py-2 text-sm disabled:cursor-default disabled:opacity-100"
                 placeholder="+994 50 123 45 67"
               />
             </div>
