@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createMatchSchema } from '@/lib/validators';
+import { getBakuDate } from '@/lib/match-date';
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const supabase = await createServerSupabaseClient();
@@ -12,8 +13,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const parsed = createMatchSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Validasiya xətası.' }, { status: 400 });
   const { id } = await params;
-  const { venue, district, format, role_counts, needed_count, time, price, urgent, day } = parsed.data;
-  if (day === 'today') {
+  const { venue, district, format, role_counts, needed_count, time, price, urgent, match_date } = parsed.data;
+  const today = getBakuDate();
+  if (match_date < today) return NextResponse.json({ error: 'Oyun tarixi keçmiş tarix ola bilməz.' }, { status: 400 });
+  if (match_date === today) {
     const earliestTimestamp = Math.ceil((Date.now() + 15 * 60 * 1000) / 60_000) * 60_000;
     const earliest = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baku', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(earliestTimestamp));
     if (time < earliest) return NextResponse.json({ error: 'Oyun vaxtı indiki vaxtdan ən azı 15 dəqiqə sonra olmalıdır.' }, { status: 400 });
@@ -22,11 +25,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const roles = (Object.keys(role_counts) as Array<keyof typeof role_counts>).filter((key) => role_counts[key] > 0);
   const allocated = Object.values(role_counts).reduce((sum, count) => sum + count, 0);
   if (allocated !== needed_count || needed_count >= maxPlayers) return NextResponse.json({ error: 'Oyunçu sayı və mövqelər düzgün deyil.' }, { status: 400 });
-  const matchDate = new Date();
-  if (day === 'tomorrow') matchDate.setDate(matchDate.getDate() + 1);
-  const dateStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baku', year: 'numeric', month: '2-digit', day: '2-digit' }).format(matchDate);
+  const day = match_date === today ? 'today' : 'tomorrow';
   const { data, error } = await supabase.from('matches').update({
-    venue, district, format, match_date: dateStr, start_time: time, day_label: day,
+    venue, district, format, match_date, start_time: time, day_label: day,
     needed_role: roles[0], needed_roles: roles, needed_role_counts: role_counts,
     needed_count, max_players: maxPlayers, filled_players: Math.max(0, maxPlayers - needed_count),
     price_per_player: price, is_urgent: urgent, status: 'open',

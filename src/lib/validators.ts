@@ -12,13 +12,17 @@ export const createMatchSchema = z.object({
     player: z.coerce.number().int().min(0).max(21),
   }).refine((counts) => Object.values(counts).some((count) => count > 0), 'Ən azı bir mövqe üçün oyunçu sayı seçin'),
   needed_count: z.coerce.number().int().min(1).max(21),
+  match_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Düzgün tarix seçin')
+    .refine((date) => {
+      const parsed = new Date(`${date}T12:00:00Z`);
+      return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+    }, 'Düzgün tarix seçin'),
   time: z
     .string()
     .trim()
     .regex(/^([01]?\d|2[0-3]):[0-5]\d$/, 'Saat formatı SS:DD olmalıdır (məs: 21:30)'),
   price: z.coerce.number().int().min(1, 'Qiymət müsbət olmalıdır').max(500),
   urgent: z.boolean().default(true),
-  day: z.enum(['today', 'tomorrow']).default('today'),
   pitch_id: z.string().uuid().optional().nullable(),
 });
 

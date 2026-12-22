@@ -8,6 +8,7 @@ import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { createClient } from '@/lib/supabase/client';
 import { BAKU_DISTRICTS } from '@/lib/seed-data';
+import { formatMatchDate } from '@/lib/match-date';
 import type { MatchRequestRecord, ProfilePosition, ReservationRecord } from '@/lib/types';
 
 interface MyMatch {
@@ -311,7 +312,7 @@ export default function ProfilePage() {
                           {req.player_name} · <span className="text-emerald-500 uppercase">{req.role}</span>
                         </div>
                         <div className="t-muted text-xs">
-                          {req.matches?.venue} ({req.matches?.start_time}) · {req.player_phone}
+                          {req.matches?.venue} ({formatMatchDate(req.matches?.match_date, lang)} · {req.matches?.start_time}) · {req.player_phone}
                         </div>
                       </div>
                       {req.status === 'pending' ? (
@@ -359,7 +360,7 @@ export default function ProfilePage() {
                     <div key={m.id} className="t-bg-soft t-border rounded-2xl border p-4">
                       <div className="t-ink text-sm font-bold">{m.venue}</div>
                       <div className="t-muted mt-0.5 text-xs">
-                        {m.district} · {m.start_time} · {m.format}
+                        {m.district} · {formatMatchDate(m.match_date, lang)} · {m.start_time} · {m.format}
                       </div>
                       <div className="mt-2 text-xs font-semibold text-emerald-500">
                         {m.filled_players}/{m.max_players} oyunçu · {m.status}
@@ -381,7 +382,7 @@ export default function ProfilePage() {
                     <div key={req.id} className="t-bg-soft t-border flex items-center justify-between rounded-2xl border p-3.5 text-xs">
                       <div>
                         <span className="t-ink font-bold">{req.matches?.venue || 'Oyun'}</span>
-                        <span className="t-muted ml-2">{req.matches?.start_time}</span>
+                        <span className="t-muted ml-2">{formatMatchDate(req.matches?.match_date, lang)} · {req.matches?.start_time}</span>
                       </div>
                       <span
                         className={`rounded-full px-2.5 py-0.5 font-bold ${

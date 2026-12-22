@@ -7,6 +7,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useApp } from './AppProviders';
 import { roleLabel } from '@/lib/i18n';
+import { formatMatchDate, getBakuDate } from '@/lib/match-date';
 import type { LiveMetrics, MatchFormat, MatchItem, PitchItem } from '@/lib/types';
 import { Navbar } from './Navbar';
 import { HeroCanvas } from './HeroCanvas';
@@ -69,6 +70,7 @@ export function LandingPageClient({
   const createRoles = (['gk', 'def', 'fwd'] as const).filter((role) => createRoleCounts[role] > 0);
   const createRole = createRoles[0] ?? 'gk';
   const [createTime, setCreateTime] = useState(() => getBakuTimeAfter(15));
+  const [createDate, setCreateDate] = useState(() => getBakuDate());
   const [createPrice, setCreatePrice] = useState('12');
   const [createUrgent, setCreateUrgent] = useState(true);
   const [createState, setCreateState] = useState<'idle' | 'loading' | 'success'>('idle');
@@ -188,6 +190,7 @@ export function LandingPageClient({
     const roleCounts = { gk: 0, def: 0, fwd: 0, player: 0, ...(match.roleCounts ?? {}) };
     if (!Object.values(roleCounts).some((count) => count > 0)) roleCounts[match.role] = Math.max(1, match.max - match.filled);
     setCreateRoleCounts(roleCounts);
+    setCreateDate(match.match_date || getBakuDate());
     setCreateTime(match.time.slice(0, 5));
     setCreatePrice(String(match.price));
     setCreateUrgent(match.urgent);
@@ -288,7 +291,7 @@ export function LandingPageClient({
     const selectedMinutes = hours * 60 + minutes;
     const [minHours, minMinute] = getBakuTimeAfter(15).split(':').map(Number);
     const minMinutes = minHours * 60 + minMinute;
-    if (!editingMatch && selectedMinutes < minMinutes) {
+    if (createDate === getBakuDate() && selectedMinutes < minMinutes) {
       setCreateFeedback(lang === 'en' ? 'Choose a time at least 15 minutes from now.' : lang === 'ru' ? 'Выберите время минимум через 15 минут.' : 'Oyun vaxtı indiki vaxtdan ən azı 15 dəqiqə sonra olmalıdır.');
       return;
     }
@@ -303,10 +306,10 @@ export function LandingPageClient({
       role: createRole,
       role_counts: createRoleCounts,
       needed_count: Number(createNeededCount),
+      match_date: createDate,
       time: createTime.trim(),
       price: Number(createPrice) || 12,
       urgent: createUrgent,
-      day: 'today' as const,
     };
 
     if (usingSupabase) {
@@ -349,7 +352,8 @@ export function LandingPageClient({
         id: `local-${Date.now()}`,
         venue: payload.venue,
         district: payload.district,
-        day: 'today',
+        day: createDate === getBakuDate() ? 'today' : 'tomorrow',
+        match_date: createDate,
         time: payload.time,
         format: createFormat,
         role: createRole,
@@ -648,7 +652,7 @@ export function LandingPageClient({
 
                     <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
                       <span className="t-bg-soft t-muted tabular-nums rounded-lg px-2.5 py-1 font-medium">
-                        {t[m.day]} · {m.time}
+                        {formatMatchDate(m.match_date, lang) || t[m.day]} · {m.time}
                       </span>
                       <span className="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-500">
                         {isFull ? t.roster_full : `${openSlots} · ${(m.roles?.length ? m.roles : [m.role]).map((role) => `${roleLabel(lang, role)}${m.roleCounts?.[role] ? ` (${m.roleCounts[role]})` : ''}`).join(', ')}`}
@@ -911,7 +915,7 @@ export function LandingPageClient({
           <h3 className="t-ink mt-3 text-xl font-bold">{joinMatch?.venue}</h3>
           <p className="t-muted mt-1 text-sm">
             {joinMatch
-              ? `${joinMatch.district} · ${t[joinMatch.day]} ${joinMatch.time} · ${joinMatch.price} ${t.price_unit}`
+              ? `${joinMatch.district} · ${formatMatchDate(joinMatch.match_date, lang) || t[joinMatch.day]} ${joinMatch.time} · ${joinMatch.price} ${t.price_unit}`
               : ''}
           </p>
 
@@ -1169,10 +1173,24 @@ export function LandingPageClient({
                   </p>
                 </div>
               </div>
+              <div className="col-span-4">
+                <label htmlFor="createDate" className="t-muted block text-xs font-semibold">
+                  {lang === 'en' ? 'Date' : lang === 'ru' ? 'Дата' : 'Tarix'}
+                </label>
+                <input
+                  id="createDate"
+                  type="date"
+                  required
+                  min={getBakuDate()}
+                  value={createDate}
+                  onChange={(event) => setCreateDate(event.target.value)}
+                  className="t-bg-soft t-border t-ink mt-1.5 block min-w-0 w-full rounded-xl border px-3 py-2.5 text-base focus:border-emerald-500 focus:outline-none sm:text-sm"
+                />
+              </div>
               <div className="col-span-4 grid min-w-0 grid-cols-2 gap-3">
                 <div className="min-w-0">
                 <label htmlFor="createTime" className="t-muted block text-xs font-semibold">
-                  {t.field_time} {editingMatch ? '' : (lang === 'en' ? '(at least 15 minutes from now)' : lang === 'ru' ? '(минимум через 15 минут)' : '(ən azı 15 dəqiqə sonra)')}
+                    {t.field_time}
                 </label>
                   <div className="mt-1.5 flex min-w-0 items-center gap-2">
                     <select

@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createMatchSchema } from '@/lib/validators';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { FALLBACK_MATCHES } from '@/lib/seed-data';
+import { getBakuDate } from '@/lib/match-date';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -84,8 +85,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const { venue, district, format, role_counts, needed_count, time, price, urgent, day, pitch_id } = parsed.data;
-  if (day === 'today') {
+  const { venue, district, format, role_counts, needed_count, time, price, urgent, match_date, pitch_id } = parsed.data;
+  const today = getBakuDate();
+  if (match_date < today) return NextResponse.json({ error: 'Oyun tarixi keçmiş tarix ola bilməz.' }, { status: 400 });
+  if (match_date === today) {
     const earliestTimestamp = Math.ceil((Date.now() + 15 * 60 * 1000) / 60_000) * 60_000;
     const earliest = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Baku', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
       .format(new Date(earliestTimestamp));
@@ -107,9 +110,7 @@ export async function POST(request: Request) {
     .eq('id', user.id)
     .maybeSingle();
 
-  const matchDate = new Date();
-  if (day === 'tomorrow') matchDate.setDate(matchDate.getDate() + 1);
-  const dateStr = matchDate.toISOString().slice(0, 10);
+  const day = match_date === today ? 'today' : 'tomorrow';
 
   const { data, error } = await supabase
     .from('matches')
@@ -117,7 +118,7 @@ export async function POST(request: Request) {
       pitch_id: pitch_id || null,
       venue,
       district,
-      match_date: dateStr,
+      match_date,
       start_time: time,
       day_label: day,
       format,
