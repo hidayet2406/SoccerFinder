@@ -44,6 +44,12 @@ interface JoinedMatchRequest {
     start_time: string;
     format: MatchFormat;
     price_per_player: number;
+    filled_players: number;
+    max_players: number;
+    organizer_name: string | null;
+    organizer_rating: string | null;
+    amenities: string[] | null;
+    is_urgent: boolean;
   } | null;
 }
 
@@ -82,6 +88,7 @@ export function LandingPageClient({
   const [joinState, setJoinState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [joinFeedback, setJoinFeedback] = useState<string | null>(null);
   const [joinedRequests, setJoinedRequests] = useState<JoinedMatchRequest[]>([]);
+  const [pinnedJoinedRequestId, setPinnedJoinedRequestId] = useState<string | null>(null);
   const [leavingRequestId, setLeavingRequestId] = useState<string | null>(null);
   const [leaveConfirmRequest, setLeaveConfirmRequest] = useState<JoinedMatchRequest | null>(null);
   const [leaveConfirmMessage, setLeaveConfirmMessage] = useState('');
@@ -97,6 +104,7 @@ export function LandingPageClient({
 
   // Create Modal state
   const [createOpen, setCreateOpen] = useState(false);
+  const [createLimitMatch, setCreateLimitMatch] = useState<MatchItem | null>(null);
   const [createVenue, setCreateVenue] = useState('');
   const [createDistrict, setCreateDistrict] = useState(BAKU_DISTRICTS[0]);
   const [createFormat, setCreateFormat] = useState<MatchFormat>('6v6');
@@ -249,6 +257,20 @@ export function LandingPageClient({
     setCreateTime(match.time.slice(0, 5));
     setCreatePrice(String(match.price));
     setCreateUrgent(match.urgent);
+    setCreateFeedback(null);
+    setCreateState('idle');
+    setCreateOpen(true);
+  };
+
+  const requestCreateMatch = () => {
+    const activeMatch = user
+      ? matches.find((match) => match.organizer_id === user.id && (match.status === 'open' || match.status === 'full'))
+      : undefined;
+    if (activeMatch) {
+      setCreateLimitMatch(activeMatch);
+      return;
+    }
+    setCreateSkillLevel('amateur');
     setCreateFeedback(null);
     setCreateState('idle');
     setCreateOpen(true);
@@ -607,7 +629,7 @@ export function LandingPageClient({
 
   return (
     <div ref={pageRef}>
-      <Navbar onOpenCreate={() => { setCreateSkillLevel('amateur'); setCreateFeedback(null); setCreateState('idle'); setCreateOpen(true); }} />
+      <Navbar onOpenCreate={requestCreateMatch} />
       {authError && (
         <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
           <div role="alert" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
@@ -715,7 +737,7 @@ export function LandingPageClient({
               <button
                 id="heroCreateBtn"
                 type="button"
-                onClick={() => { setCreateSkillLevel('amateur'); setCreateFeedback(null); setCreateState('idle'); setCreateOpen(true); }}
+                onClick={requestCreateMatch}
                 className="surface-card t-ink inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold transition hover:border-emerald-500/50 hover:text-emerald-500 sm:text-base"
               >
                 <svg className="h-4 w-4 text-emerald-500" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
@@ -806,8 +828,19 @@ export function LandingPageClient({
                 const kickoff = new Date(`${match.match_date}T${match.start_time.slice(0, 5)}:00+04:00`).getTime();
                 const minutesRemaining = Math.floor((kickoff - Date.now()) / 60_000);
                 const penaltyWarning = request.status === 'accepted' && minutesRemaining >= 0 && minutesRemaining <= 15;
+                const fillPercent = match.max_players > 0 ? Math.round((match.filled_players / match.max_players) * 100) : 0;
+                const isPinned = pinnedJoinedRequestId === request.id;
                 return (
-                  <article key={request.id} className="match-card surface-card rounded-3xl p-5 sm:p-6">
+                  <article
+                    key={request.id}
+                    className={`match-card surface-card rounded-3xl p-5 sm:p-6 ${isPinned ? 'is-pinned' : ''}`}
+                    onMouseMove={(event) => {
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      event.currentTarget.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+                      event.currentTarget.style.setProperty('--my', `${event.clientY - rect.top}px`);
+                    }}
+                    onClick={() => setPinnedJoinedRequestId((current) => current === request.id ? null : request.id)}
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <h3 className="t-ink truncate text-base font-bold">{match.venue}</h3>
@@ -824,6 +857,30 @@ export function LandingPageClient({
                     <p className="t-muted mt-3 text-xs">
                       {lang === 'en' ? 'Position' : lang === 'ru' ? 'Позиция' : 'Mövqe'}: {roleLabel(lang, request.role)} · {match.price_per_player} AZN
                     </p>
+                    <div className="mt-4 flex items-center justify-between text-xs">
+                      <span className="t-ink tabular-nums font-bold">{match.price_per_player} AZN / {lang === 'en' ? 'player' : lang === 'ru' ? 'игрок' : 'nəfər'}</span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-500">
+                        <span>{t.details_btn}</span>
+                        <svg className="chevron-icon h-3.5 w-3.5 transition-transform duration-300" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="m5.25 8.25 6.75 6.75 6.75-6.75" /></svg>
+                      </span>
+                    </div>
+                    <div className="expand-panel">
+                      <div className="expand-inner">
+                        <div className="t-border mt-4 space-y-3 border-t pt-4 text-xs">
+                          <div>
+                            <div className="flex items-center justify-between">
+                              <span className="t-muted tabular-nums font-medium">{match.filled_players}/{match.max_players} {lang === 'en' ? 'players ready' : lang === 'ru' ? 'игроков готово' : 'oyunçu hazırdır'}</span>
+                              <span className="tabular-nums font-bold text-emerald-500">{fillPercent}%</span>
+                            </div>
+                            <div className="t-bg-soft mt-1.5 h-2 w-full overflow-hidden rounded-full"><div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${fillPercent}%` }} /></div>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {(match.amenities ?? []).map((amenity) => <span key={amenity} className="t-bg-soft t-border t-muted rounded-lg border px-2 py-0.5 text-[11px] font-medium">{amenity}</span>)}
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="t-muted">{t.org_lbl}: <strong className="t-ink">{match.organizer_name || (lang === 'en' ? 'Organizer' : lang === 'ru' ? 'Организатор' : 'Təşkilatçı')}</strong></span>
+                            <span className="font-bold text-amber-500">{match.organizer_rating || '5.0 ★'}</span>
+                          </div>
                     {penaltyWarning && (
                       <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-700" role="note">
                         {lang === 'en'
@@ -836,13 +893,16 @@ export function LandingPageClient({
                     <button
                       type="button"
                       disabled={leavingRequestId === request.id}
-                      onClick={() => void handleLeaveJoinedMatch(request)}
+                      onClick={(event) => { event.stopPropagation(); void handleLeaveJoinedMatch(request); }}
                       className="mt-4 inline-flex w-full items-center justify-center rounded-full border border-rose-500/25 px-4 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-500/10 disabled:opacity-60"
                     >
                       {leavingRequestId === request.id
                         ? (lang === 'en' ? 'Leaving…' : lang === 'ru' ? 'Выход…' : 'Çıxılır…')
                         : (lang === 'en' ? 'Leave roster' : lang === 'ru' ? 'Покинуть состав' : 'Kadrodan çıx')}
                     </button>
+                        </div>
+                      </div>
+                    </div>
                   </article>
                 );
               })}
@@ -1437,6 +1497,41 @@ export function LandingPageClient({
           ) : (
             <p className="t-muted mt-4 text-sm">{lang === 'en' ? 'Profile information is unavailable.' : lang === 'ru' ? 'Данные профиля недоступны.' : 'Profil məlumatı tapılmadı.'}</p>
           )}
+        </div>
+      </div>
+
+      <div
+        className={`modal-overlay fixed inset-0 z-[85] items-center justify-center p-4 ${createLimitMatch ? 'flex' : 'hidden'}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="createLimitTitle"
+        onClick={(event) => { if (event.target === event.currentTarget) setCreateLimitMatch(null); }}
+      >
+        <div className="surface-card t-border relative w-full max-w-md rounded-3xl border p-6 shadow-2xl">
+          <h2 id="createLimitTitle" className="t-ink text-lg font-bold">
+            {lang === 'en' ? 'You already have an active match' : lang === 'ru' ? 'У вас уже есть активная игра' : 'Artıq aktiv oyununuz var'}
+          </h2>
+          <p className="t-muted mt-2 text-sm">
+            {lang === 'en'
+              ? 'You can create one active match at a time. Finish or cancel your current match before creating another.'
+              : lang === 'ru'
+                ? 'Можно создать только одну активную игру. Завершите или отмените текущую игру, прежде чем создавать новую.'
+                : 'Eyni anda yalnız bir aktiv oyun yarada bilərsiniz. Yeni oyun yaratmaq üçün əvvəlki oyunu tamamlayın və ya ləğv edin.'}
+          </p>
+          {createLimitMatch && (
+            <div className="t-bg-soft t-border mt-4 rounded-2xl border p-4">
+              <p className="t-ink font-bold">{createLimitMatch.venue}</p>
+              <p className="t-muted mt-1 text-xs">{createLimitMatch.district} · {formatMatchDate(createLimitMatch.match_date, lang)} · {createLimitMatch.time}</p>
+            </div>
+          )}
+          <div className="mt-6 flex justify-end gap-3">
+            <button type="button" onClick={() => setCreateLimitMatch(null)} className="t-muted rounded-full px-4 py-2.5 text-sm font-semibold hover:bg-emerald-500/10">
+              {lang === 'en' ? 'Close' : lang === 'ru' ? 'Закрыть' : 'Bağla'}
+            </button>
+            <Link href="/profile" onClick={() => setCreateLimitMatch(null)} className="btn-fill btn-fill-emerald rounded-full px-5 py-2.5 text-sm font-semibold">
+              {lang === 'en' ? 'My matches' : lang === 'ru' ? 'Мои игры' : 'Oyunlarım'}
+            </Link>
+          </div>
         </div>
       </div>
 

@@ -70,6 +70,24 @@ export async function POST(request: Request) {
     );
   }
 
+  const { data: existingActiveMatch, error: activeMatchError } = await supabase
+    .from('matches')
+    .select('id, venue')
+    .eq('organizer_id', user.id)
+    .in('status', ['open', 'full'])
+    .limit(1)
+    .maybeSingle();
+
+  if (activeMatchError) {
+    return NextResponse.json({ error: activeMatchError.message }, { status: 500 });
+  }
+  if (existingActiveMatch) {
+    return NextResponse.json(
+      { error: 'Eyni anda yalnız bir aktiv oyun yarada bilərsiniz.', activeMatch: existingActiveMatch },
+      { status: 409 }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

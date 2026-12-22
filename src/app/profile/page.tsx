@@ -299,11 +299,11 @@ export default function ProfilePage() {
             </form>
 
             {editingProfile ? (
-              <button form="profileSaveForm" type="submit" disabled={savingProfile} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
+              <button key="profile-save" form="profileSaveForm" type="submit" disabled={savingProfile} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
                 {savingProfile ? copy.saving : copy.save}
               </button>
             ) : (
-              <button type="button" onClick={() => { setProfileMsg(null); setEditingProfile(true); }} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
+              <button key="profile-edit" type="button" onClick={() => { setProfileMsg(null); setEditingProfile(true); }} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
                 {copy.editButton}
               </button>
             )}
