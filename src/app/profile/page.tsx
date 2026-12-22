@@ -237,9 +237,9 @@ export default function ProfilePage() {
                 type="text"
                 required
                 value={fullName}
-                readOnly={!editingProfile}
+                disabled={!editingProfile}
                 onChange={(event) => setFullName(event.target.value)}
-                className={`t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm ${editingProfile ? 'focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15' : 'cursor-default'}`}
+                className={`t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm disabled:cursor-default disabled:opacity-100 ${editingProfile ? 'focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15' : ''}`}
               />
             </div>
 
@@ -249,10 +249,10 @@ export default function ProfilePage() {
                 id="profilePhone"
                 type="tel"
                 value={phone}
-                readOnly={!editingProfile}
+                disabled={!editingProfile}
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder="+994 50 123 45 67"
-                className={`t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm ${editingProfile ? 'focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15' : 'cursor-default'}`}
+                className={`t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm disabled:cursor-default disabled:opacity-100 ${editingProfile ? 'focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15' : ''}`}
               />
             </div>
 
@@ -289,14 +289,15 @@ export default function ProfilePage() {
               </div>
             )}
 
-            <button
-              type={editingProfile ? 'submit' : 'button'}
-              disabled={savingProfile}
-              onClick={!editingProfile ? () => { setProfileMsg(null); setEditingProfile(true); } : undefined}
-              className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold"
-            >
-              {editingProfile ? (savingProfile ? copy.saving : copy.save) : copy.editButton}
-            </button>
+            {editingProfile ? (
+              <button type="submit" disabled={savingProfile} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
+                {savingProfile ? copy.saving : copy.save}
+              </button>
+            ) : (
+              <button type="button" onClick={() => { setProfileMsg(null); setEditingProfile(true); }} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
+                {copy.editButton}
+              </button>
+            )}
           </form>
 
           {/* Right Column: Matches, Requests, Reservations */}

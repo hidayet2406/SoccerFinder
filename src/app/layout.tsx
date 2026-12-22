@@ -1,6 +1,22 @@
 import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans, Instrument_Serif } from 'next/font/google';
 import './globals.css';
 import { AppProviders } from '@/components/AppProviders';
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-plus-jakarta-sans',
+  display: 'swap',
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  weight: ['400'],
+  style: ['normal', 'italic'],
+  variable: '--font-instrument-serif',
+  display: 'swap',
+});
 
 export const viewport = {
   width: 'device-width',
@@ -23,7 +39,7 @@ export default function RootLayout({
     <html
       lang="az"
       data-theme="light"
-      className="scroll-smooth"
+      className={`scroll-smooth ${plusJakartaSans.variable} ${instrumentSerif.variable}`}
       suppressHydrationWarning
     >
       <body className="selection:bg-emerald-500/25">
