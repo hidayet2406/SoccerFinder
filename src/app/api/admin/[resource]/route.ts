@@ -24,6 +24,20 @@ function errorResponse(message: string, status = 500) {
   return NextResponse.json({ error: message }, { status });
 }
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  if (error && typeof error === 'object') {
+    const details = error as { message?: unknown; details?: unknown; hint?: unknown; code?: unknown };
+    const message = typeof details.message === 'string' ? details.message : '';
+    const extra = [details.details, details.hint]
+      .filter((value): value is string => typeof value === 'string' && value.length > 0)
+      .join(' ');
+    const code = typeof details.code === 'string' ? ` (${details.code})` : '';
+    if (message) return `${message}${code}${extra ? ` — ${extra}` : ''}`;
+  }
+  return fallback;
+}
+
 async function getItems(db: SupabaseClient, resource: string) {
   if (resource === 'users') {
     const [{ data: profiles, error }, { data: ratings }, { data: matches }, { data: requests }, { data: listings }] = await Promise.all([
@@ -244,7 +258,8 @@ export async function GET(request: Request, context: { params: Promise<{ resourc
     const items = await getItems(db, resource);
     return NextResponse.json({ items });
   } catch (error) {
-    return errorResponse(error instanceof Error ? error.message : 'Admin məlumatları yüklənmədi.');
+    console.error(`[admin:${resource}] GET failed`, error);
+    return errorResponse(getErrorMessage(error, 'Admin məlumatları yüklənmədi.'));
   }
 }
 
@@ -312,7 +327,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ resou
     await writeAudit(db, resource, typeof body.action === 'string' ? body.action : 'update', id, String(body.label ?? id), reason);
     return NextResponse.json({ item: result.data });
   } catch (error) {
-    return errorResponse(error instanceof Error ? error.message : 'Dəyişiklik yadda saxlanmadı.');
+    console.error(`[admin:${resource}] PATCH failed`, error);
+    return errorResponse(getErrorMessage(error, 'Dəyişiklik yadda saxlanmadı.'));
   }
 }
 
@@ -368,6 +384,7 @@ export async function POST(request: Request, context: { params: Promise<{ resour
     }
     return errorResponse('Bu məlumat növü yaradıla bilməz.', 400);
   } catch (error) {
-    return errorResponse(error instanceof Error ? error.message : 'Məlumat yadda saxlanmadı.');
+    console.error(`[admin:${resource}] POST failed`, error);
+    return errorResponse(getErrorMessage(error, 'Məlumat yadda saxlanmadı.'));
   }
 }
