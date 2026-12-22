@@ -230,58 +230,48 @@ export default function ProfilePage() {
               <h2 className="t-ink text-base font-bold">{copy.edit}</h2>
             </div>
 
-            {editingProfile ? (
-              <>
-                <div>
-                  <label htmlFor="profileFullName" className="t-muted block text-xs font-semibold">{copy.name}</label>
-                  <input
-                    id="profileFullName"
-                    type="text"
-                    required
-                    value={fullName}
-                    onChange={(event) => setFullName(event.target.value)}
-                    className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm"
-                  />
-                </div>
+            <div>
+              <label htmlFor="profileFullName" className="t-muted block text-xs font-semibold">{copy.name}</label>
+              <input
+                id="profileFullName"
+                type="text"
+                required
+                value={fullName}
+                readOnly={!editingProfile}
+                onChange={(event) => setFullName(event.target.value)}
+                className={`t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm ${editingProfile ? 'focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15' : 'cursor-default'}`}
+              />
+            </div>
 
-                <div>
-                  <label htmlFor="profilePhone" className="t-muted block text-xs font-semibold">{copy.phone}</label>
-                  <input
-                    id="profilePhone"
-                    type="tel"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    placeholder="+994 50 123 45 67"
-                    className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm"
-                  />
-                </div>
+            <div>
+              <label htmlFor="profilePhone" className="t-muted block text-xs font-semibold">{copy.phone}</label>
+              <input
+                id="profilePhone"
+                type="tel"
+                value={phone}
+                readOnly={!editingProfile}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="+994 50 123 45 67"
+                className={`t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm ${editingProfile ? 'focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15' : 'cursor-default'}`}
+              />
+            </div>
 
-                <div>
-                  <label htmlFor="profileSkillLevel" className="t-muted block text-xs font-semibold">
-                    {lang === 'en' ? 'Level' : lang === 'ru' ? 'Уровень' : 'Səviyyə'}
-                  </label>
-                  <select id="profileSkillLevel" value={skillLevel}
-                    onChange={(event) => setSkillLevel(event.target.value as SkillLevel)}
-                    className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm">
-                    <option value="amateur">{lang === 'en' ? 'Amateur' : lang === 'ru' ? 'Любитель' : 'Həvəskar'}</option>
-                    <option value="intermediate">{lang === 'en' ? 'Intermediate' : lang === 'ru' ? 'Средний' : 'Orta'}</option>
-                    <option value="professional">{lang === 'en' ? 'Professional' : lang === 'ru' ? 'Профессионал' : 'Peşəkar'}</option>
-                  </select>
-                </div>
-              </>
-            ) : (
-              <div className="space-y-3">
-                <p className="t-ink text-sm font-semibold">{fullName || '—'}</p>
-                <p className="t-muted text-sm">{phone || '—'}</p>
-                <p className="t-muted text-sm">
-                  {skillLevel === 'professional'
-                    ? (lang === 'en' ? 'Professional' : lang === 'ru' ? 'Профессионал' : 'Peşəkar')
-                    : skillLevel === 'intermediate'
-                      ? (lang === 'en' ? 'Intermediate' : lang === 'ru' ? 'Средний' : 'Orta')
-                      : (lang === 'en' ? 'Amateur' : lang === 'ru' ? 'Любитель' : 'Həvəskar')}
-                </p>
-              </div>
-            )}
+            <div>
+              <label htmlFor="profileSkillLevel" className="t-muted block text-xs font-semibold">
+                {lang === 'en' ? 'Level' : lang === 'ru' ? 'Уровень' : 'Səviyyə'}
+              </label>
+              <select
+                id="profileSkillLevel"
+                value={skillLevel}
+                disabled={!editingProfile}
+                onChange={(event) => setSkillLevel(event.target.value as SkillLevel)}
+                className={`t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm disabled:cursor-default disabled:opacity-100 ${editingProfile ? 'focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15' : ''}`}
+              >
+                <option value="amateur">{lang === 'en' ? 'Amateur' : lang === 'ru' ? 'Любитель' : 'Həvəskar'}</option>
+                <option value="intermediate">{lang === 'en' ? 'Intermediate' : lang === 'ru' ? 'Средний' : 'Orta'}</option>
+                <option value="professional">{lang === 'en' ? 'Professional' : lang === 'ru' ? 'Профессионал' : 'Peşəkar'}</option>
+              </select>
+            </div>
 
             <div className="t-bg-soft t-border rounded-xl border px-3 py-3">
               <div className="t-muted text-xs font-semibold">{lang === 'en' ? 'Player rating' : lang === 'ru' ? 'Рейтинг игрока' : 'Oyunçu reytinqi'}</div>
@@ -299,15 +289,14 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {editingProfile ? (
-              <button type="submit" disabled={savingProfile} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
-                {savingProfile ? copy.saving : copy.save}
-              </button>
-            ) : (
-              <button type="button" onClick={() => { setProfileMsg(null); setEditingProfile(true); }} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
-                {copy.editButton}
-              </button>
-            )}
+            <button
+              type={editingProfile ? 'submit' : 'button'}
+              disabled={savingProfile}
+              onClick={!editingProfile ? () => { setProfileMsg(null); setEditingProfile(true); } : undefined}
+              className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold"
+            >
+              {editingProfile ? (savingProfile ? copy.saving : copy.save) : copy.editButton}
+            </button>
           </form>
 
           {/* Right Column: Matches, Requests, Reservations */}
