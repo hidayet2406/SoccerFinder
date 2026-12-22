@@ -885,7 +885,7 @@ export function LandingPageClient({
       ========================================================== */}
       <div
         id="joinModal"
-        className={`modal-overlay fixed inset-0 z-[75] items-center justify-center p-4 ${
+        className={`modal-overlay fixed inset-0 z-[75] items-center justify-center overflow-y-auto p-3 [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 ${
           joinMatch ? 'flex' : 'hidden'
         }`}
         role="dialog"
@@ -1017,13 +1017,13 @@ export function LandingPageClient({
       ========================================================== */}
       <div
         id="createModal"
-        className={`modal-overlay fixed inset-0 z-[75] items-center justify-center p-4 ${
+        className={`modal-overlay fixed inset-0 z-[75] items-center justify-center overflow-y-auto p-3 [padding-bottom:max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 ${
           createOpen ? 'flex' : 'hidden'
         }`}
         role="dialog"
         aria-modal="true"
       >
-        <div className="surface-card relative w-full max-w-lg rounded-3xl p-6 sm:p-7">
+        <div className="surface-card relative my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-3xl p-5 sm:p-7">
           <button
             type="button"
             onClick={() => setCreateOpen(false)}
@@ -1071,7 +1071,7 @@ export function LandingPageClient({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-4 gap-3">
               <div>
                 <label htmlFor="createFormat" className="t-muted block text-xs font-semibold">
                   {t.field_format}
@@ -1102,7 +1102,7 @@ export function LandingPageClient({
                   <option value="7v7">7v7</option>
                 </select>
               </div>
-              <div className="col-span-1 sm:col-span-2">
+              <div className="col-span-3">
                 <label htmlFor="createNeededCount" className="t-muted block text-xs font-semibold">
                   {lang === 'en' ? 'Players needed' : lang === 'ru' ? 'Сколько игроков нужно' : 'Lazım olan oyunçu sayı'}
                 </label>
@@ -1134,7 +1134,7 @@ export function LandingPageClient({
                   className="number-input-no-spinner t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
                 />
               </div>
-              <div className="col-span-2 sm:col-span-4">
+              <div className="col-span-4">
                 <label className="t-muted block text-xs font-semibold">{t.field_needed_pos}</label>
                 <div className="mt-1.5 space-y-2">
                   {(['gk', 'def', 'fwd'] as const).map((role) => (
@@ -1167,7 +1167,7 @@ export function LandingPageClient({
                   </p>
                 </div>
               </div>
-              <div>
+              <div className="col-span-2">
                 <label htmlFor="createTime" className="t-muted block text-xs font-semibold">
                   {t.field_time} {editingMatch ? '' : (lang === 'en' ? '(at least 15 minutes from now)' : lang === 'ru' ? '(минимум через 15 минут)' : '(ən azı 15 dəqiqə sonra)')}
                 </label>
@@ -1181,7 +1181,7 @@ export function LandingPageClient({
                   className="t-bg-soft t-border t-ink tabular-nums mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
                 />
               </div>
-              <div>
+              <div className="col-span-2">
                 <label htmlFor="createPrice" className="t-muted block text-xs font-semibold">
                   {t.field_price}
                 </label>
