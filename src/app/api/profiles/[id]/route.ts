@@ -8,7 +8,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { data: { user } } = await supabase.auth.getUser();
   const { data } = await supabase
     .from('profiles')
-    .select('full_name, rating, skill_level')
+    .select('full_name, phone, rating, skill_level')
     .eq('id', id)
     .maybeSingle();
   let fullName = data?.full_name?.trim() || '';
@@ -39,6 +39,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   }
   return NextResponse.json({ profile: {
     full_name: fullName,
+    phone: data?.phone?.trim() || null,
     skill_level: skillLevel,
     rating,
     user_rating: userRating,

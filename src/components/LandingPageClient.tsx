@@ -67,13 +67,14 @@ export function LandingPageClient({
   const [joinProfileLoading, setJoinProfileLoading] = useState(false);
   const [joinState, setJoinState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [joinFeedback, setJoinFeedback] = useState<string | null>(null);
-  const [organizerProfile, setOrganizerProfile] = useState<{ full_name: string; skill_level: string; rating: number; user_rating: number | null } | null>(null);
+  const [organizerProfile, setOrganizerProfile] = useState<{ full_name: string; phone: string | null; skill_level: string; rating: number; user_rating: number | null } | null>(null);
   const [organizerProfileId, setOrganizerProfileId] = useState<string | null>(null);
   const [organizerProfileLoading, setOrganizerProfileLoading] = useState(false);
   const [organizerRatingSaving, setOrganizerRatingSaving] = useState(false);
   const [organizerRatingMessage, setOrganizerRatingMessage] = useState<string | null>(null);
   const [organizerRatingDraft, setOrganizerRatingDraft] = useState<number | null>(null);
   const [organizerProfileOpen, setOrganizerProfileOpen] = useState(false);
+  const [organizerPhoneCopied, setOrganizerPhoneCopied] = useState(false);
 
   // Create Modal state
   const [createOpen, setCreateOpen] = useState(false);
@@ -248,6 +249,7 @@ export function LandingPageClient({
     setOrganizerProfileOpen(true);
     setOrganizerProfileId(match.organizer_id);
     setOrganizerProfile(null);
+    setOrganizerPhoneCopied(false);
     setOrganizerRatingMessage(null);
     setOrganizerRatingDraft(null);
     setOrganizerProfileLoading(true);
@@ -263,6 +265,26 @@ export function LandingPageClient({
     } finally {
       setOrganizerProfileLoading(false);
     }
+  };
+
+  const copyOrganizerPhone = async () => {
+    const phone = organizerProfile?.phone;
+    if (!phone) return;
+    try {
+      await navigator.clipboard.writeText(phone);
+    } catch {
+      const input = document.createElement('textarea');
+      input.value = phone;
+      input.style.position = 'fixed';
+      input.style.opacity = '0';
+      document.body.appendChild(input);
+      input.select();
+      const copied = document.execCommand('copy');
+      input.remove();
+      if (!copied) return;
+    }
+    setOrganizerPhoneCopied(true);
+    window.setTimeout(() => setOrganizerPhoneCopied(false), 1600);
   };
 
   const submitOrganizerRating = async (rating: number) => {
@@ -1168,6 +1190,32 @@ export function LandingPageClient({
             <>
               <h3 className="t-ink mt-3 text-xl font-bold">{organizerProfile.full_name}</h3>
               <p className="t-muted mt-1 text-sm">{lang === 'en' ? 'Level' : lang === 'ru' ? 'Уровень' : 'Səviyyə'} · {organizerProfile.skill_level === 'professional' ? (lang === 'en' ? 'Professional' : lang === 'ru' ? 'Профессионал' : 'Peşəkar') : organizerProfile.skill_level === 'intermediate' ? (lang === 'en' ? 'Intermediate' : lang === 'ru' ? 'Средний' : 'Orta') : (lang === 'en' ? 'Amateur' : lang === 'ru' ? 'Любитель' : 'Həvəskar')}</p>
+              <div className="t-bg-soft t-border mt-3 flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5">
+                <div className="min-w-0">
+                  <p className="t-muted text-[11px] font-semibold">{lang === 'en' ? 'Phone' : lang === 'ru' ? 'Телефон' : 'Telefon'}</p>
+                  <p className="t-ink mt-0.5 truncate text-sm font-medium">{organizerProfile.phone || (lang === 'en' ? 'Not provided' : lang === 'ru' ? 'Не указан' : 'Daxil edilməyib')}</p>
+                </div>
+                {organizerProfile.phone && (
+                  <button
+                    type="button"
+                    onClick={() => void copyOrganizerPhone()}
+                    aria-label={organizerPhoneCopied ? (lang === 'en' ? 'Copied' : lang === 'ru' ? 'Скопировано' : 'Kopyalandı') : (lang === 'en' ? 'Copy phone number' : lang === 'ru' ? 'Скопировать номер' : 'Nömrəni kopyala')}
+                    title={organizerPhoneCopied ? (lang === 'en' ? 'Copied' : lang === 'ru' ? 'Скопировано' : 'Kopyalandı') : (lang === 'en' ? 'Copy phone number' : lang === 'ru' ? 'Скопировать номер' : 'Nömrəni kopyala')}
+                    className="t-ink inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 text-emerald-600 transition hover:bg-emerald-500/10"
+                  >
+                    {organizerPhoneCopied ? (
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="m5 12 4 4L19 6" />
+                      </svg>
+                    ) : (
+                      <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                        <rect x="8" y="8" width="12" height="12" rx="2" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
+                      </svg>
+                    )}
+                  </button>
+                )}
+              </div>
               <div className="mt-4 flex items-center gap-1" aria-label={`${organizerProfile.rating.toFixed(1)} / 5`}>
                 {Array.from({ length: 5 }, (_, index) => user && user.id !== organizerProfileId ? (
                   <button key={index} type="button" onClick={() => setOrganizerRatingDraft(index + 1)} disabled={organizerRatingSaving}
