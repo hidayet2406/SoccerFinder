@@ -64,8 +64,7 @@ export async function PATCH(request: Request) {
       id: user.id,
       full_name: parsed.data.full_name,
       phone: parsed.data.phone || null,
-      district: parsed.data.district,
-      position: parsed.data.position,
+      skill_level: parsed.data.skill_level,
     })
     .select('*')
     .single();

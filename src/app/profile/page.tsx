@@ -7,9 +7,8 @@ import { LogOut, Check, X, Calendar, User, House } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { createClient } from '@/lib/supabase/client';
-import { BAKU_DISTRICTS } from '@/lib/seed-data';
 import { formatMatchDate } from '@/lib/match-date';
-import type { MatchRequestRecord, ProfilePosition, ReservationRecord } from '@/lib/types';
+import type { MatchRequestRecord, ReservationRecord, SkillLevel } from '@/lib/types';
 
 interface MyMatch {
   id: string;
@@ -34,8 +33,7 @@ export default function ProfilePage() {
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [district, setDistrict] = useState('Nərimanov');
-  const [position, setPosition] = useState<ProfilePosition>('MID');
+  const [skillLevel, setSkillLevel] = useState<SkillLevel>('amateur');
   const [rating, setRating] = useState(5);
   const [savingProfile, setSavingProfile] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -81,8 +79,7 @@ export default function ProfilePage() {
 
       if (profileRes.data) {
         setPhone(profileRes.data.phone || '');
-        setDistrict(profileRes.data.district || 'Nərimanov');
-        setPosition((profileRes.data.position as ProfilePosition) || 'MID');
+        setSkillLevel((profileRes.data.skill_level as SkillLevel) || 'amateur');
         setRating(Math.max(0, Math.min(5, Number(profileRes.data.rating ?? 5))));
       }
 
@@ -123,7 +120,7 @@ export default function ProfilePage() {
       const res = await fetch('/api/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ full_name: fullName, phone, district, position }),
+        body: JSON.stringify({ full_name: fullName, phone, skill_level: skillLevel }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -257,32 +254,17 @@ export default function ProfilePage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="t-muted block text-xs font-semibold">{copy.district}</label>
-                <select
-                  value={district}
-                  onChange={(e) => { setDistrict(e.target.value); setEditingProfile(true); }}
-                  className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-2.5 py-2 text-sm"
-                >
-                  {BAKU_DISTRICTS.map((d) => (
-                    <option key={d} value={d}>{d}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="t-muted block text-xs font-semibold">{copy.position}</label>
-                <select
-                  value={position}
-                  onChange={(e) => { setPosition(e.target.value as ProfilePosition); setEditingProfile(true); }}
-                  className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-2.5 py-2 text-sm"
-                >
-                  <option value="FWD">FWD (Hücumçu)</option>
-                  <option value="MID">MID (Yarımmüdafiəçi)</option>
-                  <option value="DEF">DEF (Müdafiəçi)</option>
-                  <option value="GK">GK (Qapıçı)</option>
-                </select>
-              </div>
+            <div>
+              <label htmlFor="profileSkillLevel" className="t-muted block text-xs font-semibold">
+                {lang === 'en' ? 'Level' : lang === 'ru' ? 'Уровень' : 'Səviyyə'}
+              </label>
+              <select id="profileSkillLevel" value={skillLevel}
+                onChange={(event) => { setSkillLevel(event.target.value as SkillLevel); setEditingProfile(true); }}
+                className="t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm">
+                <option value="amateur">{lang === 'en' ? 'Amateur' : lang === 'ru' ? 'Любитель' : 'Həvəskar'}</option>
+                <option value="intermediate">{lang === 'en' ? 'Intermediate' : lang === 'ru' ? 'Средний' : 'Orta'}</option>
+                <option value="professional">{lang === 'en' ? 'Professional' : lang === 'ru' ? 'Профессионал' : 'Peşəkar'}</option>
+              </select>
             </div>
 
             <div className="t-bg-soft t-border rounded-xl border px-3 py-3">

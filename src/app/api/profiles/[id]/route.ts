@@ -8,7 +8,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { data: { user } } = await supabase.auth.getUser();
   const { data, error } = await supabase
     .from('profiles')
-    .select('full_name, district, position, rating')
+    .select('full_name, rating, skill_level')
     .eq('id', id)
     .maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -20,8 +20,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   }
   return NextResponse.json({ profile: {
     full_name: data.full_name || 'Oyun təşkilatçısı',
-    district: data.district || 'Bakı',
-    position: data.position || 'MID',
+    skill_level: data.skill_level || 'amateur',
     rating: Number(data.rating ?? 5),
     user_rating: userRating,
   } });

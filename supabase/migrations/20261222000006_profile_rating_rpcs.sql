@@ -11,27 +11,26 @@ begin
   if v_rater_id is null then
     raise exception 'Authentication required';
   end if;
-  if v_profile_id = v_rater_id then
+  if p_profile_id = v_rater_id then
     raise exception 'You cannot rate your own profile';
   end if;
   if p_rating < 1 or p_rating > 5 then
     raise exception 'Rating must be between 1 and 5';
   end if;
-  if not exists (select 1 from public.profiles where id = v_profile_id) then
+  if not exists (select 1 from public.profiles where id = p_profile_id) then
     raise exception 'Profile not found';
   end if;
 
   insert into public.profile_ratings (profile_id, rater_id, rating, updated_at)
-  values (v_profile_id, v_rater_id, p_rating, now())
+  values (p_profile_id, v_rater_id, p_rating, now())
   on conflict (profile_id, rater_id)
   do update set rating = excluded.rating, updated_at = now();
 
-  select rating into v_rating from public.profiles where id = v_profile_id;
+  select rating into v_rating from public.profiles where id = p_profile_id;
   return v_rating;
 end;
 $$;
 
-alter function public.submit_profile_rating(uuid, integer) owner to postgres;
 revoke all on function public.submit_profile_rating(uuid, integer) from public, anon;
 grant execute on function public.submit_profile_rating(uuid, integer) to authenticated;
 
@@ -47,8 +46,5 @@ as $$
   limit 1;
 $$;
 
-alter function public.get_my_profile_rating(uuid) owner to postgres;
 revoke all on function public.get_my_profile_rating(uuid) from public, anon;
 grant execute on function public.get_my_profile_rating(uuid) to authenticated;
-
-alter function public.refresh_profile_rating() owner to postgres;

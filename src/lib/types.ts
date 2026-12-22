@@ -2,7 +2,7 @@ export type Lang = 'az' | 'en' | 'ru';
 export type Theme = 'light' | 'dark';
 export type MatchFormat = '5v5' | '6v6' | '7v7';
 export type PlayerRole = 'gk' | 'def' | 'fwd' | 'player' | 'mid';
-export type ProfilePosition = 'FWD' | 'MID' | 'DEF' | 'GK';
+export type SkillLevel = 'amateur' | 'intermediate' | 'professional';
 
 export interface MatchItem {
   id: string;
@@ -69,8 +69,7 @@ export interface ProfileRecord {
   id: string;
   full_name: string | null;
   phone: string | null;
-  district: string | null;
-  position: ProfilePosition;
+  skill_level: SkillLevel;
   rating: number;
   reliability_score: number;
   avatar_url: string | null;

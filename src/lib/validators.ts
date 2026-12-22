@@ -75,6 +75,5 @@ export const createGoalkeeperBookingSchema = z.object({
 export const updateProfileSchema = z.object({
   full_name: z.string().trim().min(2, 'Ad ən az 2 simvol olmalıdır').max(80),
   phone: z.string().trim().max(25).optional().nullable(),
-  district: z.string().trim().min(2).max(60),
-  position: z.enum(['FWD', 'MID', 'DEF', 'GK']),
+  skill_level: z.enum(['amateur', 'intermediate', 'professional']).default('amateur'),
 });

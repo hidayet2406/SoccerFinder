@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
-import { BAKU_DISTRICTS } from '@/lib/seed-data';
 import { getSiteUrl } from '@/lib/site-url';
 
 export default function RegisterPage() {
@@ -20,7 +19,6 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [district, setDistrict] = useState('Nərimanov');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -49,7 +47,7 @@ export default function RegisterPage() {
       email,
       password,
       options: {
-        data: { full_name: fullName.trim(), district },
+        data: { full_name: fullName.trim() },
         emailRedirectTo: `${getSiteUrl(window.location.origin)}/auth/callback`,
       },
     });
@@ -99,24 +97,6 @@ export default function RegisterPage() {
                 className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 placeholder="Elvin Məmmədov"
               />
-            </div>
-
-            <div>
-              <label htmlFor="regDistrict" className="t-muted block text-xs font-semibold uppercase tracking-wider">
-                {copy.district}
-              </label>
-              <select
-                id="regDistrict"
-                value={district}
-                onChange={(e) => setDistrict(e.target.value)}
-                className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-              >
-                {BAKU_DISTRICTS.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
             </div>
 
             <div>

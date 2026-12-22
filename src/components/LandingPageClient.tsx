@@ -61,7 +61,7 @@ export function LandingPageClient({
   const [joinProfileLoading, setJoinProfileLoading] = useState(false);
   const [joinState, setJoinState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [joinFeedback, setJoinFeedback] = useState<string | null>(null);
-  const [organizerProfile, setOrganizerProfile] = useState<{ full_name: string; district: string; position: string; rating: number; user_rating: number | null } | null>(null);
+  const [organizerProfile, setOrganizerProfile] = useState<{ full_name: string; skill_level: string; rating: number; user_rating: number | null } | null>(null);
   const [organizerProfileId, setOrganizerProfileId] = useState<string | null>(null);
   const [organizerProfileLoading, setOrganizerProfileLoading] = useState(false);
   const [organizerRatingSaving, setOrganizerRatingSaving] = useState(false);
@@ -1154,7 +1154,7 @@ export function LandingPageClient({
           ) : organizerProfile ? (
             <>
               <h3 className="t-ink mt-3 text-xl font-bold">{organizerProfile.full_name}</h3>
-              <p className="t-muted mt-1 text-sm">{organizerProfile.district} · {organizerProfile.position}</p>
+              <p className="t-muted mt-1 text-sm">{lang === 'en' ? 'Level' : lang === 'ru' ? 'Уровень' : 'Səviyyə'} · {organizerProfile.skill_level === 'professional' ? (lang === 'en' ? 'Professional' : lang === 'ru' ? 'Профессионал' : 'Peşəkar') : organizerProfile.skill_level === 'intermediate' ? (lang === 'en' ? 'Intermediate' : lang === 'ru' ? 'Средний' : 'Orta') : (lang === 'en' ? 'Amateur' : lang === 'ru' ? 'Любитель' : 'Həvəskar')}</p>
               <div className="mt-4 flex items-center gap-1" aria-label={`${organizerProfile.rating.toFixed(1)} / 5`}>
                 {Array.from({ length: 5 }, (_, index) => user && user.id !== organizerProfileId ? (
                   <button key={index} type="button" onClick={() => setOrganizerRatingDraft(index + 1)} disabled={organizerRatingSaving}
