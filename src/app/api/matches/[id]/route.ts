@@ -43,3 +43,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     organizer_id: data.organizer_id, status: data.status,
   } });
 }
+
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return NextResponse.json({ error: 'Supabase konfiqurasiya edilməyib.' }, { status: 503 });
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Oyunu silmək üçün hesaba daxil olun.' }, { status: 401 });
+  const { id } = await params;
+  const { data, error } = await supabase.from('matches').delete().eq('id', id).eq('organizer_id', user.id).select('id').maybeSingle();
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (!data) return NextResponse.json({ error: 'Oyun tapılmadı və ya onu silmək icazəniz yoxdur.' }, { status: 404 });
+  return NextResponse.json({ success: true });
+}

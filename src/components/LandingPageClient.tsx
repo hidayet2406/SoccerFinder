@@ -8,6 +8,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useApp } from './AppProviders';
 import { roleLabel } from '@/lib/i18n';
 import { formatMatchDate, getBakuDate } from '@/lib/match-date';
+import { BAKU_DISTRICTS } from '@/lib/seed-data';
 import type { LiveMetrics, MatchFormat, MatchItem, PitchItem } from '@/lib/types';
 import { Navbar } from './Navbar';
 import { HeroCanvas } from './HeroCanvas';
@@ -60,7 +61,7 @@ export function LandingPageClient({
   const [joinProfileLoading, setJoinProfileLoading] = useState(false);
   const [joinState, setJoinState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [joinFeedback, setJoinFeedback] = useState<string | null>(null);
-  const [organizerProfile, setOrganizerProfile] = useState<{ full_name: string; district: string; position: string; rating: number } | null>(null);
+  const [organizerProfile, setOrganizerProfile] = useState<{ full_name: string; district: string; position: string; rating: number; user_rating: number | null } | null>(null);
   const [organizerProfileId, setOrganizerProfileId] = useState<string | null>(null);
   const [organizerProfileLoading, setOrganizerProfileLoading] = useState(false);
   const [organizerRatingSaving, setOrganizerRatingSaving] = useState(false);
@@ -70,7 +71,7 @@ export function LandingPageClient({
   // Create Modal state
   const [createOpen, setCreateOpen] = useState(false);
   const [createVenue, setCreateVenue] = useState('');
-  const [createDistrict, setCreateDistrict] = useState('');
+  const [createDistrict, setCreateDistrict] = useState(BAKU_DISTRICTS[0]);
   const [createFormat, setCreateFormat] = useState<MatchFormat>('6v6');
   const [createNeededCount, setCreateNeededCount] = useState('1');
   const [createRoleCounts, setCreateRoleCounts] = useState<Record<'gk' | 'def' | 'fwd' | 'player', number>>({ gk: 1, def: 0, fwd: 0, player: 0 });
@@ -81,6 +82,7 @@ export function LandingPageClient({
   const [createPrice, setCreatePrice] = useState('12');
   const [createUrgent, setCreateUrgent] = useState(true);
   const [createState, setCreateState] = useState<'idle' | 'loading' | 'success'>('idle');
+  const [deleteMatchLoading, setDeleteMatchLoading] = useState(false);
   const [createFeedback, setCreateFeedback] = useState<string | null>(null);
 
   const formatGroupRef = useRef<HTMLDivElement | null>(null);
@@ -261,7 +263,7 @@ export function LandingPageClient({
       });
       const data = await response.json();
       if (response.ok) {
-        setOrganizerProfile((profile) => profile ? { ...profile, rating: Number(data.rating) } : profile);
+        setOrganizerProfile((profile) => profile ? { ...profile, rating: Number(data.rating), user_rating: rating } : profile);
         setOrganizerRatingMessage(lang === 'en' ? 'Your rating was saved.' : lang === 'ru' ? 'Ваша оценка сохранена.' : 'Reytinqiniz yadda saxlanıldı.');
       } else {
         setOrganizerRatingMessage(data.error || t.state_error);
@@ -270,6 +272,36 @@ export function LandingPageClient({
       setOrganizerRatingMessage(t.state_error);
     } finally {
       setOrganizerRatingSaving(false);
+    }
+  };
+
+  const handleDeleteMatch = async () => {
+    if (!editingMatch) return;
+    const confirmed = window.confirm(lang === 'en'
+      ? 'Delete this game? This cannot be undone.'
+      : lang === 'ru'
+        ? 'Удалить эту игру? Это действие нельзя отменить.'
+        : 'Bu oyunu silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarılmır.');
+    if (!confirmed) return;
+    setDeleteMatchLoading(true);
+    setCreateFeedback(null);
+    try {
+      if (usingSupabase && !editingMatch.id.startsWith('local-')) {
+        const response = await fetch(`/api/matches/${editingMatch.id}`, { method: 'DELETE' });
+        const data = await response.json();
+        if (!response.ok) {
+          setCreateFeedback(data.error || t.state_error);
+          return;
+        }
+      }
+      setMatches((current) => current.filter((match) => match.id !== editingMatch.id));
+      setEditingMatch(null);
+      setCreateOpen(false);
+      setCreateState('idle');
+    } catch {
+      setCreateFeedback(t.state_error);
+    } finally {
+      setDeleteMatchLoading(false);
     }
   };
 
@@ -404,7 +436,7 @@ export function LandingPageClient({
         setCreateState('success');
         setTimeout(() => {
           setCreateVenue('');
-          setCreateDistrict('');
+    setCreateDistrict(BAKU_DISTRICTS[0]);
           setCreateOpen(false);
           setCreateState('idle');
           document.getElementById('oyunlar')?.scrollIntoView({ behavior: 'smooth' });
@@ -445,7 +477,7 @@ export function LandingPageClient({
       setCreateState('success');
       setTimeout(() => {
         setCreateVenue('');
-        setCreateDistrict('');
+          setCreateDistrict(BAKU_DISTRICTS[0]);
         setCreateOpen(false);
         setCreateState('idle');
         document.getElementById('oyunlar')?.scrollIntoView({ behavior: 'smooth' });
@@ -1124,6 +1156,20 @@ export function LandingPageClient({
                 ) : <span key={index} className={index < Math.round(organizerProfile.rating) ? 'text-amber-400' : 't-muted'}>★</span>)}
                 <span className="t-ink ml-2 text-sm font-bold">{organizerProfile.rating.toFixed(1)} / 5</span>
               </div>
+              {user && user.id !== organizerProfileId && (
+                <div className="mt-4">
+                  <p className="t-ink text-sm font-semibold">{lang === 'en' ? 'Rate this organizer' : lang === 'ru' ? 'Оцените организатора' : 'Təşkilatçını qiymətləndir'}</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <button key={index} type="button" onClick={() => void submitOrganizerRating(index + 1)} disabled={organizerRatingSaving}
+                        aria-label={`${index + 1} / 5`} className={`text-2xl leading-none disabled:opacity-50 ${index < (organizerProfile.user_rating ?? 0) ? 'text-amber-400' : 't-muted'}`}>★</button>
+                    ))}
+                  </div>
+                  <p className="t-muted mt-1 text-xs">{organizerProfile.user_rating
+                    ? (lang === 'en' ? 'Choose again to change your rating.' : lang === 'ru' ? 'Выберите звёзды снова, чтобы изменить оценку.' : 'Qiymətinizi dəyişmək üçün yenidən ulduz seçin.')
+                    : (lang === 'en' ? 'Your rating can be changed later.' : lang === 'ru' ? 'Позже оценку можно изменить.' : 'Verdiyiniz qiyməti sonra dəyişə bilərsiniz.')}</p>
+                </div>
+              )}
               {organizerRatingMessage && <p className="t-muted mt-2 text-xs" role="status">{organizerRatingMessage}</p>}
               {!user && <Link href="/login" className="mt-2 inline-block text-xs font-semibold text-emerald-600 underline">{lang === 'en' ? 'Sign in to rate' : lang === 'ru' ? 'Войдите, чтобы оценить' : 'Qiymətləndirmək üçün daxil olun'}</Link>}
               {user?.id === organizerProfileId && <p className="t-muted mt-2 text-xs">{lang === 'en' ? 'You cannot rate your own profile.' : lang === 'ru' ? 'Нельзя оценить свой профиль.' : 'Öz profilinizi qiymətləndirə bilməzsiniz.'}</p>}
@@ -1182,14 +1228,14 @@ export function LandingPageClient({
                 <label htmlFor="createDistrict" className="t-muted block text-xs font-semibold">
                   {t.field_district}
                 </label>
-                <input
+                <select
                   id="createDistrict"
-                  type="text"
                   value={createDistrict}
                   onChange={(e) => setCreateDistrict(e.target.value)}
                   className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-                  placeholder="Nərimanov"
-                />
+                >
+                  {BAKU_DISTRICTS.map((item) => <option key={item} value={item}>{item}</option>)}
+                </select>
               </div>
             </div>
 
@@ -1372,17 +1418,24 @@ export function LandingPageClient({
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-2.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                className="t-muted rounded-full px-4 py-2.5 text-sm font-medium hover:text-emerald-500"
-              >
-                {t.btn_cancel}
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+              {editingMatch && (
+                <button type="button" onClick={() => void handleDeleteMatch()} disabled={deleteMatchLoading}
+                  className="rounded-full bg-red-500/10 px-4 py-2.5 text-sm font-semibold text-red-500 disabled:opacity-50">
+                  {deleteMatchLoading ? (lang === 'en' ? 'Deleting…' : lang === 'ru' ? 'Удаление…' : 'Silinir…') : (lang === 'en' ? 'Delete game' : lang === 'ru' ? 'Удалить игру' : 'Oyunu sil')}
+                </button>
+              )}
+              <div className="ml-auto flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(false)}
+                  className="t-muted rounded-full px-4 py-2.5 text-sm font-medium hover:text-emerald-500"
+                >
+                  {t.btn_cancel}
+                </button>
               <button
                 type="submit"
-                disabled={createState !== 'idle'}
+                disabled={createState !== 'idle' || deleteMatchLoading}
                 className="btn-fill btn-fill-emerald inline-flex min-w-[155px] items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
               >
                 {createState === 'loading' ? (
@@ -1404,6 +1457,7 @@ export function LandingPageClient({
                   <span>{t.btn_publish}</span>
                 )}
               </button>
+              </div>
             </div>
           </form>
         </div>

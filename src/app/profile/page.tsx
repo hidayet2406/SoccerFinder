@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogOut, Check, X, Calendar, User } from 'lucide-react';
+import { LogOut, Check, X, Calendar, User, House } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { createClient } from '@/lib/supabase/client';
@@ -209,6 +209,11 @@ export default function ProfilePage() {
               Salam, <span className="editorial-serif t-emerald text-[1.12em]">{fullName || user?.email?.split('@')[0]}</span>
             </h1>
           </div>
+          <div className="flex items-center gap-2">
+          <Link href="/" aria-label={lang === 'en' ? 'Home' : lang === 'ru' ? 'Главная' : 'Ana səhifə'} title={lang === 'en' ? 'Home' : lang === 'ru' ? 'Главная' : 'Ana səhifə'}
+            className="t-bg-soft t-border t-ink inline-flex h-10 w-10 items-center justify-center rounded-full border transition hover:border-emerald-500 hover:text-emerald-500">
+            <House className="h-4 w-4" />
+          </Link>
           <button
             type="button"
             onClick={handleSignOut}
@@ -217,6 +222,7 @@ export default function ProfilePage() {
             <LogOut className="h-3.5 w-3.5" />
             <span>Çıxış</span>
           </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
