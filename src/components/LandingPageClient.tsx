@@ -33,6 +33,20 @@ interface LandingPageClientProps {
   usingSupabase: boolean;
 }
 
+interface JoinedMatchRequest {
+  id: string;
+  status: 'pending' | 'accepted';
+  role: 'gk' | 'def' | 'fwd' | 'player';
+  matches: {
+    venue: string;
+    district: string;
+    match_date: string;
+    start_time: string;
+    format: MatchFormat;
+    price_per_player: number;
+  } | null;
+}
+
 export function LandingPageClient({
   initialMatches,
   initialPitches,
@@ -67,6 +81,9 @@ export function LandingPageClient({
   const [joinProfileLoading, setJoinProfileLoading] = useState(false);
   const [joinState, setJoinState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [joinFeedback, setJoinFeedback] = useState<string | null>(null);
+  const [joinedRequests, setJoinedRequests] = useState<JoinedMatchRequest[]>([]);
+  const [leavingRequestId, setLeavingRequestId] = useState<string | null>(null);
+  const [leaveFeedback, setLeaveFeedback] = useState<string | null>(null);
   const [organizerProfile, setOrganizerProfile] = useState<{ full_name: string; phone: string | null; skill_level: string; rating: number; user_rating: number | null } | null>(null);
   const [organizerProfileId, setOrganizerProfileId] = useState<string | null>(null);
   const [organizerProfileLoading, setOrganizerProfileLoading] = useState(false);
@@ -191,6 +208,23 @@ export function LandingPageClient({
       obs.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setJoinedRequests([]);
+      return () => { active = false; };
+    }
+    fetch('/api/match-requests', { cache: 'no-store' })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not load your match requests.');
+        return data.requests as JoinedMatchRequest[];
+      })
+      .then((requests) => { if (active) setJoinedRequests(requests); })
+      .catch(() => { if (active) setJoinedRequests([]); });
+    return () => { active = false; };
+  }, [user]);
 
   const filteredMatches = matches.filter((m) => {
     const okFormat = activeFormat === 'all' || m.format === activeFormat;
@@ -372,6 +406,11 @@ export function LandingPageClient({
           return;
         }
         setJoinState('success');
+        const requestsResponse = await fetch('/api/match-requests', { cache: 'no-store' });
+        if (requestsResponse.ok) {
+          const requestsData = await requestsResponse.json();
+          setJoinedRequests(requestsData.requests as JoinedMatchRequest[]);
+        }
         setTimeout(() => {
           setJoinName('');
           setJoinPhone('');
@@ -401,6 +440,42 @@ export function LandingPageClient({
         setJoinState('idle');
       }, 850);
     }, 600);
+  };
+
+  const handleLeaveJoinedMatch = async (request: JoinedMatchRequest) => {
+    const match = request.matches;
+    if (!match || leavingRequestId) return;
+    const kickoff = new Date(`${match.match_date}T${match.start_time.slice(0, 5)}:00+04:00`).getTime();
+    const minutesRemaining = Math.floor((kickoff - Date.now()) / 60_000);
+    const penaltyWarning = request.status === 'accepted' && minutesRemaining >= 0 && minutesRemaining <= 15;
+    const prompt = penaltyWarning
+      ? (lang === 'en'
+        ? 'The match starts within 15 minutes. Leaving now will lower your profile rating by 1 star. Continue?'
+        : lang === 'ru'
+          ? 'Матч начнётся через 15 минут или раньше. Если вы выйдете сейчас, рейтинг профиля снизится на 1 звезду. Продолжить?'
+          : 'Oyun 15 dəqiqə və ya daha az vaxta başlayır. İndi çıxsanız, profil reytinqiniz 1 ulduz azalacaq. Davam edilsin?')
+      : (lang === 'en' ? 'Leave this match roster?' : lang === 'ru' ? 'Покинуть состав этой игры?' : 'Bu oyunun heyətindən çıxmaq istəyirsiniz?');
+    if (!window.confirm(prompt)) return;
+
+    setLeavingRequestId(request.id);
+    setLeaveFeedback(null);
+    try {
+      const response = await fetch(`/api/match-requests/${request.id}`, { method: 'DELETE' });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || t.state_error);
+      setJoinedRequests((current) => current.filter((item) => item.id !== request.id));
+      setLeaveFeedback(data.penaltyApplied
+        ? (lang === 'en'
+          ? 'You left the roster. Your profile rating was reduced by 1 star because the match starts within 15 minutes.'
+          : lang === 'ru'
+            ? 'Вы вышли из состава. Рейтинг профиля снижен на 1 звезду, так как матч начнётся через 15 минут или раньше.'
+            : 'Kadrodan çıxdınız. Oyun 15 dəqiqə və ya daha az vaxta başladığı üçün profil reytinqiniz 1 ulduz azaldıldı.')
+        : (lang === 'en' ? 'You left the match roster.' : lang === 'ru' ? 'Вы вышли из состава игры.' : 'Oyunun heyətindən çıxdınız.'));
+    } catch (error) {
+      setLeaveFeedback(error instanceof Error ? error.message : t.state_error);
+    } finally {
+      setLeavingRequestId(null);
+    }
   };
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
@@ -698,6 +773,76 @@ export function LandingPageClient({
         {/* =========================================================
             BAKIDA AÇIQ OYUNLAR (HOVER-TO-EXPAND + SPOTLIGHT + SPRING TOGGLES)
         ========================================================== */}
+        {user && joinedRequests.length > 0 && (
+          <section className="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8" aria-labelledby="joined-roster-title">
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-500">
+                  {lang === 'en' ? 'Your requests' : lang === 'ru' ? 'Ваши заявки' : 'Sorğularım'}
+                </span>
+                <h2 id="joined-roster-title" className="t-ink mt-1 text-2xl font-extrabold tracking-tight">
+                  {lang === 'en' ? 'My joined roster' : lang === 'ru' ? 'Мои заявки на участие' : 'Qoşulduğum kadro'}
+                </h2>
+              </div>
+              <Link href="/profile" className="text-xs font-semibold text-emerald-600 underline underline-offset-2">
+                {lang === 'en' ? 'View all in profile' : lang === 'ru' ? 'Все заявки в профиле' : 'Profilimdə hamısına bax'}
+              </Link>
+            </div>
+            {leaveFeedback && (
+              <p className="mb-3 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-700" role="status">
+                {leaveFeedback}
+              </p>
+            )}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {joinedRequests.filter((request) => request.matches).map((request) => {
+                const match = request.matches!;
+                const kickoff = new Date(`${match.match_date}T${match.start_time.slice(0, 5)}:00+04:00`).getTime();
+                const minutesRemaining = Math.floor((kickoff - Date.now()) / 60_000);
+                const penaltyWarning = request.status === 'accepted' && minutesRemaining >= 0 && minutesRemaining <= 15;
+                return (
+                  <article key={request.id} className="surface-card rounded-2xl p-4 sm:p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <h3 className="t-ink truncate text-base font-bold">{match.venue}</h3>
+                        <p className="t-muted mt-1 text-xs">
+                          {match.district} · {formatMatchDate(match.match_date, lang)} · {match.start_time.slice(0, 5)} · {match.format}
+                        </p>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${request.status === 'accepted' ? 'bg-emerald-500/15 text-emerald-600' : 'bg-amber-500/15 text-amber-700'}`}>
+                        {request.status === 'accepted'
+                          ? (lang === 'en' ? 'Accepted' : lang === 'ru' ? 'Принята' : 'Qəbul edildi')
+                          : (lang === 'en' ? 'Pending' : lang === 'ru' ? 'Ожидает' : 'Gözləmədə')}
+                      </span>
+                    </div>
+                    <p className="t-muted mt-3 text-xs">
+                      {lang === 'en' ? 'Position' : lang === 'ru' ? 'Позиция' : 'Mövqe'}: {roleLabel(lang, request.role)} · {match.price_per_player} AZN
+                    </p>
+                    {penaltyWarning && (
+                      <p className="mt-3 rounded-xl bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-700" role="note">
+                        {lang === 'en'
+                          ? 'Leaving now will reduce your profile rating by 1 star.'
+                          : lang === 'ru'
+                            ? 'При выходе сейчас рейтинг профиля снизится на 1 звезду.'
+                            : 'İndi çıxsanız, profil reytinqiniz 1 ulduz azalacaq.'}
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      disabled={leavingRequestId === request.id}
+                      onClick={() => void handleLeaveJoinedMatch(request)}
+                      className="mt-4 inline-flex w-full items-center justify-center rounded-full border border-rose-500/25 px-4 py-2 text-xs font-semibold text-rose-600 transition hover:bg-rose-500/10 disabled:opacity-60"
+                    >
+                      {leavingRequestId === request.id
+                        ? (lang === 'en' ? 'Leaving…' : lang === 'ru' ? 'Выход…' : 'Çıxılır…')
+                        : (lang === 'en' ? 'Leave roster' : lang === 'ru' ? 'Покинуть состав' : 'Kadrodan çıx')}
+                    </button>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
         <section id="oyunlar" className="reveal-section mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div>

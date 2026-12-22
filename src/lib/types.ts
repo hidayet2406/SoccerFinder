@@ -83,7 +83,7 @@ export interface MatchRequestRecord {
   player_name: string;
   player_phone: string;
   role: 'gk' | 'def' | 'fwd' | 'player';
-  status: 'pending' | 'accepted' | 'rejected';
+  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn';
   created_at: string;
   matches?: {
     id: string;

@@ -3,6 +3,23 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { joinMatchSchema } from '@/lib/validators';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
+export async function GET() {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return NextResponse.json({ error: 'Supabase konfiqurasiya edilməyib.' }, { status: 503 });
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Giriş tələb olunur.' }, { status: 401 });
+
+  const { data, error } = await supabase
+    .from('match_requests')
+    .select('id, match_id, user_id, player_name, player_phone, role, status, created_at, matches(id, venue, district, match_date, start_time, format, price_per_player)')
+    .eq('user_id', user.id)
+    .in('status', ['pending', 'accepted'])
+    .order('created_at', { ascending: false });
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  return NextResponse.json({ requests: data ?? [] });
+}
+
 export async function POST(request: Request) {
   const ip = getClientIp(request);
   const rl = checkRateLimit(`match-req:post:${ip}`, 20, 60_000);

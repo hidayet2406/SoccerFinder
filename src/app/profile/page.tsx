@@ -224,12 +224,13 @@ export default function ProfilePage() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* Edit Profile Card */}
-          <form onSubmit={handleSaveProfile} className="surface-card space-y-4 rounded-3xl p-6 lg:col-span-4">
+          <section className="surface-card space-y-4 rounded-3xl p-6 lg:col-span-4">
             <div className="flex items-center gap-2">
               <User className="h-4 w-4 text-emerald-500" />
               <h2 className="t-ink text-base font-bold">{copy.edit}</h2>
             </div>
 
+            <form id="profileSaveForm" onSubmit={handleSaveProfile} className="space-y-4">
             <div>
               <label htmlFor="profileFullName" className="t-muted block text-xs font-semibold">{copy.name}</label>
               <input
@@ -288,9 +289,10 @@ export default function ProfilePage() {
                 {profileMsg}
               </div>
             )}
+            </form>
 
             {editingProfile ? (
-              <button type="submit" disabled={savingProfile} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
+              <button form="profileSaveForm" type="submit" disabled={savingProfile} className="btn-fill btn-fill-emerald w-full rounded-full py-2.5 text-sm font-semibold">
                 {savingProfile ? copy.saving : copy.save}
               </button>
             ) : (
@@ -298,7 +300,7 @@ export default function ProfilePage() {
                 {copy.editButton}
               </button>
             )}
-          </form>
+          </section>
 
           {/* Right Column: Matches, Requests, Reservations */}
           <div className="space-y-6 lg:col-span-8">
