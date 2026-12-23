@@ -104,6 +104,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Bu oyunda artıq boş yer yoxdur.' }, { status: 400 });
   }
 
+  const { data: existingRequest, error: existingRequestError } = await supabase
+    .from('match_requests')
+    .select('id, status')
+    .eq('match_id', match_id)
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (existingRequestError) return NextResponse.json({ error: existingRequestError.message }, { status: 400 });
+  if (existingRequest && ['pending', 'accepted'].includes(existingRequest.status)) {
+    return NextResponse.json({ error: 'Siz bu oyuna artıq qoşulma sorğusu göndərmisiniz.' }, { status: 409 });
+  }
+
+  if (existingRequest) {
+    const { data, error } = await supabase
+      .from('match_requests')
+      .update({ player_name, player_phone, role, status: 'pending' })
+      .eq('id', existingRequest.id)
+      .select('*')
+      .single();
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ request: data }, { status: 201 });
+  }
+
   const { data, error } = await supabase
     .from('match_requests')
     .insert({

@@ -97,6 +97,53 @@ export function LandingPageClient({
   const [leavingRequestId, setLeavingRequestId] = useState<string | null>(null);
   const [leaveConfirmRequest, setLeaveConfirmRequest] = useState<JoinedMatchRequest | null>(null);
   const [leaveConfirmMessage, setLeaveConfirmMessage] = useState('');
+
+  useEffect(() => {
+    if (!usingSupabase) return;
+    let active = true;
+    const refreshMatches = async () => {
+      try {
+        const response = await fetch('/api/matches', { cache: 'no-store' });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!active || !Array.isArray(data.matches)) return;
+        setMatches(data.matches.map((row: Record<string, unknown>): MatchItem => ({
+          id: String(row.id),
+          pitch_id: row.pitch_id ? String(row.pitch_id) : null,
+          venue: String(row.venue),
+          district: String(row.district),
+          day: row.day_label === 'tomorrow' ? 'tomorrow' : 'today',
+          match_date: row.match_date ? String(row.match_date) : undefined,
+          time: String(row.start_time),
+          format: (row.format as MatchFormat) || '6v6',
+          required_skill_level: (row.required_skill_level as SkillLevel) || 'amateur',
+          role: (row.needed_role as MatchItem['role']) || 'player',
+          roles: Array.isArray(row.needed_roles) ? row.needed_roles as MatchItem['role'][] : undefined,
+          roleCounts: row.needed_role_counts && typeof row.needed_role_counts === 'object' ? row.needed_role_counts as MatchItem['roleCounts'] : undefined,
+          price: Number(row.price_per_player ?? 12),
+          urgent: Boolean(row.is_urgent),
+          filled: Number(row.filled_players ?? 0),
+          max: Number(row.max_players ?? 12),
+          amenities: Array.isArray(row.amenities) ? row.amenities.map(String) : [],
+          host: String(row.organizer_name ?? 'Kapitan'),
+          rating: String(row.organizer_rating ?? '5.0 ★'),
+          organizer_id: row.organizer_id ? String(row.organizer_id) : null,
+          status: (row.status as MatchItem['status']) || 'open',
+        })));
+      } catch { /* Keep the current cards if a background refresh fails. */ }
+    };
+    void refreshMatches();
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') void refreshMatches();
+    };
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
+  }, [usingSupabase]);
   const [leaveFeedback, setLeaveFeedback] = useState<string | null>(null);
   const [organizerProfile, setOrganizerProfile] = useState<{ full_name: string; phone: string | null; skill_level: string; rating: number; user_rating: number | null } | null>(null);
   const [organizerRatings, setOrganizerRatings] = useState<Record<string, number>>({});
