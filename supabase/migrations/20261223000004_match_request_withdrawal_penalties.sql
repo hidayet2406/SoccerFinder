@@ -81,7 +81,7 @@ begin
   where m.id = v_request.match_id
   for update;
 
-  v_kickoff := (v_match.match_date + v_match.start_time) at time zone 'Asia/Baku';
+  v_kickoff := (v_match.match_date + v_match.start_time::time) at time zone 'Asia/Baku';
   if v_kickoff <= now() then
     raise exception 'The match has already started';
   end if;

@@ -93,6 +93,9 @@ export interface MatchRequestRecord {
     match_date: string;
     format: MatchFormat;
     price_per_player: number;
+    organizer_id?: string | null;
+    organizer_name?: string | null;
+    organizer_rating?: string | null;
   } | null;
 }
 

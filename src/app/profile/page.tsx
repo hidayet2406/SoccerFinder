@@ -38,6 +38,8 @@ export default function ProfilePage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
+  const [viewOrganizer, setViewOrganizer] = useState<{ id: string; name: string; phone: string | null; skillLevel: string; rating: number } | null>(null);
+  const [organizerLoading, setOrganizerLoading] = useState(false);
 
   const [myMatches, setMyMatches] = useState<MyMatch[]>([]);
   const [incomingRequests, setIncomingRequests] = useState<MatchRequestRecord[]>([]);
@@ -63,7 +65,7 @@ export default function ProfilePage() {
           .order('created_at', { ascending: false }),
         supabase
           .from('match_requests')
-          .select('*, matches(id, venue, district, start_time, match_date, format, price_per_player)')
+          .select('*, matches(id, venue, district, start_time, match_date, format, price_per_player, organizer_id, organizer_name, organizer_rating)')
           .eq('user_id', user.id)
           .order('created_at', { ascending: false }),
         supabase
@@ -149,6 +151,28 @@ export default function ProfilePage() {
     });
     if (res.ok) {
       await loadAll();
+    }
+  };
+
+  const openOrganizerProfile = async (id: string | null | undefined) => {
+    if (!id) return;
+    setViewOrganizer({ id, name: '', phone: null, skillLevel: 'amateur', rating: 5 });
+    setOrganizerLoading(true);
+    try {
+      const response = await fetch(`/api/profiles/${id}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Profil məlumatı yüklənmədi.');
+      setViewOrganizer({
+        id,
+        name: data.profile.full_name,
+        phone: data.profile.phone,
+        skillLevel: data.profile.skill_level,
+        rating: Number(data.profile.rating ?? 5),
+      });
+    } catch {
+      setViewOrganizer(null);
+    } finally {
+      setOrganizerLoading(false);
     }
   };
 
@@ -394,10 +418,23 @@ export default function ProfilePage() {
               ) : (
                 <div className="mt-4 space-y-2.5">
                   {myRequests.map((req) => (
-                    <div key={req.id} className="t-bg-soft t-border flex items-center justify-between rounded-2xl border p-3.5 text-xs">
+                    <div key={req.id} className="t-bg-soft t-border flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 text-xs">
                       <div>
                         <span className="t-ink font-bold">{req.matches?.venue || 'Oyun'}</span>
                         <span className="t-muted ml-2">{formatMatchDate(req.matches?.match_date, lang)} · {req.matches?.start_time}</span>
+                        {req.matches?.organizer_id && (
+                          <div className="mt-2">
+                            <span className="t-muted">{lang === 'en' ? 'Organizer' : lang === 'ru' ? 'Организатор' : 'Təşkilatçı'}: </span>
+                            <button
+                              type="button"
+                              onClick={() => void openOrganizerProfile(req.matches?.organizer_id)}
+                              className="t-ink font-semibold underline decoration-emerald-500/50 underline-offset-2"
+                            >
+                              {req.matches.organizer_name || (lang === 'en' ? 'View profile' : lang === 'ru' ? 'Открыть профиль' : 'Profilə bax')}
+                            </button>
+                            <span className="ml-2 font-bold text-amber-500">{req.matches.organizer_rating || '5.0 ★'}</span>
+                          </div>
+                        )}
                       </div>
                       <span
                         className={`rounded-full px-2.5 py-0.5 font-bold ${
@@ -405,10 +442,12 @@ export default function ProfilePage() {
                             ? 'bg-emerald-500/15 text-emerald-500'
                             : req.status === 'rejected'
                             ? 'bg-red-500/15 text-red-500'
+                            : req.status === 'withdrawn'
+                            ? 't-bg-soft t-muted'
                             : 'bg-amber-500/15 text-amber-500'
                         }`}
                       >
-                        {req.status === 'accepted' ? 'Qəbul edildi' : req.status === 'rejected' ? 'Rədd edildi' : 'Gözləmədə'}
+                        {req.status === 'accepted' ? 'Qəbul edildi' : req.status === 'rejected' ? 'Rədd edildi' : req.status === 'withdrawn' ? 'Heyətdən çıxıb' : 'Gözləmədə'}
                       </span>
                     </div>
                   ))}
@@ -458,6 +497,44 @@ export default function ProfilePage() {
           </div>
         </div>
       </main>
+      {viewOrganizer && (
+        <div
+          className="modal-overlay fixed inset-0 z-[80] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="profileOrganizerTitle"
+          onClick={(event) => { if (event.target === event.currentTarget) setViewOrganizer(null); }}
+        >
+          <div className="surface-card t-border relative w-full max-w-md rounded-3xl border p-6 shadow-2xl">
+            <button type="button" onClick={() => setViewOrganizer(null)} className="t-muted absolute right-3 top-3 rounded-full p-2 hover:bg-emerald-500/10" aria-label="Bağla">
+              <X className="h-5 w-5" />
+            </button>
+            <p className="t-muted text-xs font-semibold uppercase tracking-wider">{lang === 'en' ? 'Organizer profile' : lang === 'ru' ? 'Профиль организатора' : 'Təşkilatçı profili'}</p>
+            {organizerLoading ? (
+              <p className="t-muted mt-5 text-sm">{lang === 'en' ? 'Loading…' : lang === 'ru' ? 'Загрузка…' : 'Yüklənir…'}</p>
+            ) : (
+              <>
+                <h2 id="profileOrganizerTitle" className="t-ink mt-3 text-xl font-bold">{viewOrganizer.name}</h2>
+                <p className="t-muted mt-1 text-sm">
+                  {lang === 'en' ? 'Level' : lang === 'ru' ? 'Уровень' : 'Səviyyə'} · {viewOrganizer.skillLevel === 'professional'
+                    ? (lang === 'en' ? 'Professional' : lang === 'ru' ? 'Профессионал' : 'Peşəkar')
+                    : viewOrganizer.skillLevel === 'intermediate'
+                      ? (lang === 'en' ? 'Intermediate' : lang === 'ru' ? 'Средний' : 'Orta')
+                      : (lang === 'en' ? 'Amateur' : lang === 'ru' ? 'Любитель' : 'Həvəskar')}
+                </p>
+                <div className="t-bg-soft t-border mt-4 rounded-2xl border p-4">
+                  <p className="t-muted text-xs font-semibold">{lang === 'en' ? 'Phone' : lang === 'ru' ? 'Телефон' : 'Telefon'}</p>
+                  <p className="t-ink mt-1 text-sm font-medium">{viewOrganizer.phone || (lang === 'en' ? 'Not provided' : lang === 'ru' ? 'Не указан' : 'Daxil edilməyib')}</p>
+                </div>
+                <div className="mt-4 flex items-center gap-1" aria-label={`${viewOrganizer.rating.toFixed(1)} / 5`}>
+                  {Array.from({ length: 5 }, (_, index) => <span key={index} className={index < Math.round(viewOrganizer.rating) ? 'text-amber-400' : 't-muted'}>★</span>)}
+                  <span className="t-ink ml-2 text-sm font-bold">{viewOrganizer.rating.toFixed(1)} / 5</span>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </>
   );
 }
