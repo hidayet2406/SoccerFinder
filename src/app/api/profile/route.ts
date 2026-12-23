@@ -73,6 +73,18 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  const { error: metadataError } = await supabase.auth.updateUser({
+    data: {
+      ...(user.user_metadata ?? {}),
+      full_name: data.full_name,
+      name: data.full_name,
+      display_name: data.full_name,
+    },
+  });
+  if (metadataError) {
+    return NextResponse.json({ error: metadataError.message }, { status: 400 });
+  }
+
   const { error: matchesError } = await supabase
     .from('matches')
     .update({ organizer_name: data.full_name })

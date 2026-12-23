@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { Eye, EyeOff } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
@@ -24,6 +25,7 @@ function LoginForm() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const configured = isSupabaseConfigured();
@@ -123,15 +125,27 @@ function LoginForm() {
                 {copy.forgot}
               </Link>
             </div>
-            <input
-              id="loginPassword"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              placeholder="••••••••"
-            />
+            <span className="relative mt-1.5 block">
+              <input
+                id="loginPassword"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="t-bg-soft t-border t-ink w-full rounded-xl border px-3.5 py-2.5 pr-11 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                placeholder="••••••••"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={showPassword ? (lang === 'en' ? 'Hide password' : lang === 'ru' ? 'Скрыть пароль' : 'Parolu gizlət') : (lang === 'en' ? 'Show password' : lang === 'ru' ? 'Показать пароль' : 'Parolu göstər')}
+                title={showPassword ? (lang === 'en' ? 'Hide password' : lang === 'ru' ? 'Скрыть пароль' : 'Parolu gizlət') : (lang === 'en' ? 'Show password' : lang === 'ru' ? 'Показать пароль' : 'Parolu göstər')}
+                className="t-muted absolute inset-y-0 right-0 inline-flex items-center px-3"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </span>
           </div>
 
           {error && (
