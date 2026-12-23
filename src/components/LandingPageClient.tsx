@@ -1691,19 +1691,6 @@ export function LandingPageClient({
                     const formatLimit = (createFormat === '5v5' ? 10 : createFormat === '7v7' ? 14 : 12) - 1;
                     const nextTotal = Math.min(formatLimit, Math.max(0, Number(event.target.value) || 0));
                     setCreateNeededCount(String(nextTotal));
-                    setCreateRoleCounts((counts) => {
-                      const next = { gk: 0, def: 0, fwd: 0, player: 0 };
-                      let remaining = nextTotal;
-                      for (const position of ['gk', 'def', 'fwd'] as const) {
-                        next[position] = Math.min(counts[position], remaining);
-                        remaining -= next[position];
-                      }
-                      if (remaining > 0) {
-                        const firstSelected = (['gk', 'def', 'fwd'] as const).find((position) => counts[position] > 0) ?? 'gk';
-                        next[firstSelected] += remaining;
-                      }
-                      return next;
-                    });
                   }}
                   className="number-input-no-spinner t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
                 />
@@ -1718,20 +1705,11 @@ export function LandingPageClient({
                         aria-label={`${roleLabel(lang, role)} ${lang === 'en' ? 'count' : lang === 'ru' ? 'количество' : 'sayı'}`}
                         type="number"
                         min={0}
-                        max={Number(createNeededCount)}
                         value={createRoleCounts[role]}
-                        onChange={(event) => setCreateRoleCounts((counts) => {
-                          const totalLimit = Number(createNeededCount);
-                          const next = { ...counts, [role]: Math.min(totalLimit, Math.max(0, Number(event.target.value) || 0)) };
-                          let overflow = Object.values(next).reduce((sum, count) => sum + count, 0) - totalLimit;
-                          for (const otherRole of ['gk', 'def', 'fwd'] as const) {
-                            if (otherRole === role || overflow <= 0) continue;
-                            const reduction = Math.min(next[otherRole], overflow);
-                            next[otherRole] -= reduction;
-                            overflow -= reduction;
-                          }
-                          return next;
-                        })}
+                        onChange={(event) => setCreateRoleCounts((counts) => ({
+                          ...counts,
+                          [role]: Math.max(0, Number(event.target.value) || 0),
+                        }))}
                         className="number-input-no-spinner t-bg-soft t-border t-ink w-20 rounded-lg border px-2 py-1.5 text-right tabular-nums"
                       />
                     </label>
