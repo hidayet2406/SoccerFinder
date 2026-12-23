@@ -33,6 +33,13 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
   const supabaseReady = isSupabaseConfigured();
 
+  useEffect(() => {
+    const isIPhoneOrIPad = /iPhone|iPad|iPod/i.test(window.navigator.userAgent)
+      || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+    if (isIPhoneOrIPad) document.documentElement.classList.add('ios-form-controls');
+    return () => document.documentElement.classList.remove('ios-form-controls');
+  }, []);
+
   const setTheme = useCallback((next: Theme) => {
     setThemeState(next);
     if (typeof document !== 'undefined') {

@@ -13,6 +13,12 @@
   appearance: textfield;
 }
 
+html.ios-form-controls input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+html.ios-form-controls select,
+html.ios-form-controls textarea {
+  font-size: 16px !important;
+}
+
 /* =========================================================
    THEME TOKENS (LIGHT = voyc.ai Airy | DARK = Obsidian Glass)
    EXACT COPY FROM FROZEN DESIGN HTML
