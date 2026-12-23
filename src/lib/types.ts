@@ -25,6 +25,7 @@ export interface MatchItem {
   host: string;
   rating: string;
   organizer_id?: string | null;
+  is_own?: boolean;
   status?: 'open' | 'full' | 'cancelled' | 'completed';
 }
 

@@ -128,6 +128,7 @@ export function LandingPageClient({
           host: String(row.organizer_name ?? 'Kapitan'),
           rating: String(row.organizer_rating ?? '5.0 ★'),
           organizer_id: row.organizer_id ? String(row.organizer_id) : null,
+          is_own: row.is_own === true,
           status: (row.status as MatchItem['status']) || 'open',
         })));
       } catch { /* Keep the current cards if a background refresh fails. */ }
@@ -1058,7 +1059,7 @@ export function LandingPageClient({
             ) : (
               filteredMatches.map((m) => {
                 const isPinned = pinnedMatchId === m.id;
-                const isOwnMatch = !!m.organizer_id && m.organizer_id === user?.id;
+                const isOwnMatch = m.is_own ?? (!!m.organizer_id && m.organizer_id === user?.id);
                 const blockedByRoster = !!user && joinedRequests.length > 0 && !isOwnMatch;
                 const openSlots = Math.max(0, m.max - m.filled);
                 const isFull = openSlots === 0;

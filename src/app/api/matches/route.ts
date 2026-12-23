@@ -38,7 +38,14 @@ export async function GET(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
-  return NextResponse.json({ matches: data ?? [], source: 'supabase' });
+  const { data: { user } } = await supabase.auth.getUser();
+  return NextResponse.json({
+    matches: (data ?? []).map((match) => ({
+      ...match,
+      is_own: Boolean(user && match.organizer_id === user.id),
+    })),
+    source: 'supabase',
+  });
 }
 
 export async function POST(request: Request) {
