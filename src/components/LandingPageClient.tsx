@@ -247,17 +247,7 @@ export function LandingPageClient({
   }, [user]);
 
   useEffect(() => {
-    const refreshVisibleMatches = async () => {
-      setCurrentTime(Date.now());
-      try {
-        const response = await fetch('/api/matches', { cache: 'no-store' });
-        const data = await response.json();
-        if (response.ok && Array.isArray(data.matches)) setMatches(data.matches as MatchItem[]);
-      } catch {
-        // Expired games are still filtered locally if the refresh is offline.
-      }
-    };
-    const timer = window.setInterval(() => { void refreshVisibleMatches(); }, 30_000);
+    const timer = window.setInterval(() => setCurrentTime(Date.now()), 15_000);
     return () => window.clearInterval(timer);
   }, []);
 
