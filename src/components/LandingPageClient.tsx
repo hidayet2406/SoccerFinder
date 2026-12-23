@@ -44,6 +44,9 @@ interface JoinedMatchRequest {
     start_time: string;
     format: MatchFormat;
     price_per_player: number;
+    required_skill_level: SkillLevel | null;
+    needed_role_counts: Record<'gk' | 'def' | 'fwd' | 'player', number> | null;
+    needed_count: number;
     organizer_id: string | null;
     filled_players: number;
     max_players: number;
@@ -869,21 +872,25 @@ export function LandingPageClient({
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h3 className="t-ink truncate text-base font-bold">{match.venue}</h3>
-                        <p className="t-muted mt-1 text-xs">
-                          {match.district} · {formatMatchDate(match.match_date, lang)} · {match.start_time.slice(0, 5)} · {match.format}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          {match.is_urgent && <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-500">{t.urgent_tag}</span>}
+                          <span className="t-muted text-xs font-medium">{match.district}</span>
+                        </div>
+                        <h3 className="t-ink mt-1.5 truncate text-lg font-bold">{match.venue}</h3>
                       </div>
+                      <span className="t-bg-soft t-border t-ink tabular-nums shrink-0 rounded-xl border px-2.5 py-1 text-xs font-bold">{match.format}</span>
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                      <span className="t-bg-soft t-muted tabular-nums rounded-lg px-2.5 py-1 font-medium">{formatMatchDate(match.match_date, lang)} · {match.start_time.slice(0, 5)}</span>
+                      <span className="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-500">{roleLabel(lang, request.role)}{match.needed_role_counts?.[request.role] ? ` (${match.needed_role_counts[request.role]})` : ''}</span>
+                      <span className="t-bg-soft t-muted rounded-lg px-2.5 py-1 font-medium">{lang === 'en' ? 'Level' : lang === 'ru' ? 'Уровень' : 'Səviyyə'} · {skillLevelLabel(lang, match.required_skill_level ?? 'amateur')}</span>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between text-xs">
                       <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${request.status === 'accepted' ? 'bg-emerald-500/15 text-emerald-600' : 'bg-amber-500/15 text-amber-700'}`}>
                         {request.status === 'accepted'
                           ? (lang === 'en' ? 'Accepted' : lang === 'ru' ? 'Принята' : 'Qəbul edildi')
                           : (lang === 'en' ? 'Pending' : lang === 'ru' ? 'Ожидает' : 'Gözləmədə')}
                       </span>
-                    </div>
-                    <p className="t-muted mt-3 text-xs">
-                      {lang === 'en' ? 'Position' : lang === 'ru' ? 'Позиция' : 'Mövqe'}: {roleLabel(lang, request.role)} · {match.price_per_player} AZN
-                    </p>
-                    <div className="mt-4 flex items-center justify-between text-xs">
                       <span className="t-ink tabular-nums font-bold">{match.price_per_player} AZN / {lang === 'en' ? 'player' : lang === 'ru' ? 'игрок' : 'nəfər'}</span>
                       <span className="inline-flex items-center gap-1 font-semibold text-emerald-500">
                         <span>{t.details_btn}</span>
@@ -990,7 +997,7 @@ export function LandingPageClient({
               </label>
               {user && <button type="button" onClick={() => setMyGamesOnly((value) => !value)} aria-pressed={myGamesOnly}
                 className={`surface-card rounded-full px-3.5 py-1.5 text-xs font-semibold sm:text-sm ${myGamesOnly ? 'text-emerald-500' : 't-ink'}`}>
-                {lang === 'en' ? 'My games' : lang === 'ru' ? 'Мои игры' : 'Mənim oyunlarım'}
+                {lang === 'en' ? 'My game' : lang === 'ru' ? 'Моя игра' : 'Mənim oyunum'}
               </button>}
             </div>
           </div>

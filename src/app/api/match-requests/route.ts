@@ -11,7 +11,7 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from('match_requests')
-    .select('id, match_id, user_id, player_name, player_phone, role, status, created_at, matches(id, venue, district, match_date, start_time, format, price_per_player, filled_players, max_players, organizer_id, organizer_name, organizer_rating, amenities, is_urgent)')
+    .select('id, match_id, user_id, player_name, player_phone, role, status, created_at, matches(id, venue, district, match_date, start_time, format, price_per_player, required_skill_level, needed_role_counts, needed_count, filled_players, max_players, organizer_id, organizer_name, organizer_rating, amenities, is_urgent)')
     .eq('user_id', user.id)
     .in('status', ['pending', 'accepted'])
     .order('created_at', { ascending: false });
