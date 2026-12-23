@@ -1096,7 +1096,7 @@ export function LandingPageClient({
                       </span>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                    <div className="mt-4 flex flex-col items-start gap-2 text-xs">
                       <span className="t-bg-soft t-muted tabular-nums rounded-lg px-2.5 py-1 font-medium">
                         {formatMatchDate(m.match_date, lang) || t[m.day]} · {m.time}
                       </span>
