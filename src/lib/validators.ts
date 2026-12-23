@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { canonicalizeAzerbaijanPhone } from './azerbaijan-phone';
 
 export const createMatchSchema = z.object({
   venue: z.string().trim().min(2, 'Meydança adı ən az 2 simvol olmalıdır').max(100),
@@ -75,6 +76,14 @@ export const createGoalkeeperBookingSchema = z.object({
 
 export const updateProfileSchema = z.object({
   full_name: z.string().trim().min(2, 'Ad ən az 2 simvol olmalıdır').max(80),
-  phone: z.string().trim().max(25).optional().nullable(),
+  phone: z.string().trim()
+    .transform((phone, context) => {
+      const canonicalPhone = canonicalizeAzerbaijanPhone(phone);
+      if (!canonicalPhone) {
+        context.addIssue({ code: z.ZodIssueCode.custom, message: 'Telefon nömrəsi +994 ilə birlikdə 9 rəqəm olmalıdır.' });
+        return z.NEVER;
+      }
+      return canonicalPhone;
+    }),
   skill_level: z.enum(['amateur', 'intermediate', 'professional']).default('amateur'),
 });

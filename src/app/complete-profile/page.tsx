@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { createClient } from '@/lib/supabase/client';
+import { canonicalizeAzerbaijanPhone, formatAzerbaijanPhoneLocal, getAzerbaijanPhoneDigits } from '@/lib/azerbaijan-phone';
 
 export default function CompleteProfilePage() {
   const router = useRouter();
@@ -50,8 +51,11 @@ export default function CompleteProfilePage() {
         }
         const savedName = data?.full_name?.trim() || metadataName;
         setFullName(savedName);
-        setPhone(data?.phone || '');
-        if (savedName && data?.phone?.trim()) router.replace('/');
+        const savedPhone = canonicalizeAzerbaijanPhone(data?.phone || '')
+          ? getAzerbaijanPhoneDigits(data?.phone || '')
+          : '';
+        setPhone(savedPhone);
+        if (savedName && savedPhone.length === 9) router.replace('/');
       } catch {
         setError(copy.error);
       } finally {
@@ -69,7 +73,7 @@ export default function CompleteProfilePage() {
       const response = await fetch('/api/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ full_name: fullName.trim(), phone: phone.trim(), district: 'Nərimanov', position: 'MID' }),
+        body: JSON.stringify({ full_name: fullName.trim(), phone: `+994${phone}`, district: 'Nərimanov', position: 'MID' }),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -100,7 +104,21 @@ export default function CompleteProfilePage() {
           </label>
           <label className="t-muted block text-sm font-semibold">
             {copy.phone}
-            <input required type="tel" maxLength={25} value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+994 50 123 45 67" className="t-bg-soft t-border t-ink mt-1.5 w-full rounded-xl border px-3 py-2.5" />
+            <div className="t-bg-soft t-border t-ink mt-1.5 flex w-full items-center rounded-xl border">
+              <span className="t-muted border-r px-3 py-2.5">+994</span>
+              <input
+                required
+                type="tel"
+                inputMode="numeric"
+                autoComplete="tel-national"
+                maxLength={12}
+                pattern="[0-9]{2} [0-9]{3} [0-9]{2} [0-9]{2}"
+                value={formatAzerbaijanPhoneLocal(phone)}
+                onChange={(event) => setPhone(getAzerbaijanPhoneDigits(event.target.value).slice(0, 9))}
+                placeholder="10 111 11 11"
+                className="t-ink min-w-0 flex-1 bg-transparent px-3 py-2.5 outline-none"
+              />
+            </div>
           </label>
           {error && <p role="alert" className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-500">{error}</p>}
           <button disabled={loading || saving || !user} className="btn-fill btn-fill-emerald w-full rounded-full py-3 text-sm font-semibold">

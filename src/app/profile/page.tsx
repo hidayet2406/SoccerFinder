@@ -8,6 +8,7 @@ import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { createClient } from '@/lib/supabase/client';
 import { formatMatchDate } from '@/lib/match-date';
+import { formatAzerbaijanPhoneLocal, getAzerbaijanPhoneDigits } from '@/lib/azerbaijan-phone';
 import type { MatchRequestRecord, ReservationRecord, SkillLevel } from '@/lib/types';
 
 interface MyMatch {
@@ -80,7 +81,7 @@ export default function ProfilePage() {
       setFullName(profileRes.data?.full_name?.trim() || metadataName?.trim() || '');
 
       if (profileRes.data) {
-        setPhone(profileRes.data.phone || '');
+        setPhone(getAzerbaijanPhoneDigits(profileRes.data.phone || ''));
         setSkillLevel((profileRes.data.skill_level as SkillLevel) || 'amateur');
         setRating(Math.max(0, Math.min(5, Number(profileRes.data.rating ?? 5))));
       }
@@ -129,7 +130,7 @@ export default function ProfilePage() {
       const res = await fetch('/api/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ full_name: fullName, phone, skill_level: skillLevel }),
+        body: JSON.stringify({ full_name: fullName, phone: `+994${phone}`, skill_level: skillLevel }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -277,15 +278,23 @@ export default function ProfilePage() {
 
             <div>
               <label htmlFor="profilePhone" className="t-muted block text-xs font-semibold">{copy.phone}</label>
-              <input
-                id="profilePhone"
-                type="tel"
-                value={phone}
-                disabled={!editingProfile}
-                onChange={(event) => setPhone(event.target.value)}
-                placeholder="+994 50 123 45 67"
-                className={`t-bg-soft t-border t-ink mt-1 w-full rounded-xl border px-3 py-2 text-sm disabled:cursor-default disabled:opacity-100 ${editingProfile ? 'focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/15' : ''}`}
-              />
+              <div className={`t-bg-soft t-border t-ink mt-1 flex w-full items-center rounded-xl border text-sm disabled:opacity-100 ${editingProfile ? 'focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/15' : ''}`}>
+                <span className="t-muted border-r px-3 py-2">+994</span>
+                <input
+                  id="profilePhone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  required
+                  maxLength={12}
+                  pattern="[0-9]{2} [0-9]{3} [0-9]{2} [0-9]{2}"
+                  value={formatAzerbaijanPhoneLocal(phone)}
+                  disabled={!editingProfile}
+                  onChange={(event) => setPhone(getAzerbaijanPhoneDigits(event.target.value).slice(0, 9))}
+                  placeholder="10 111 11 11"
+                  className="t-ink min-w-0 flex-1 bg-transparent px-3 py-2 outline-none disabled:cursor-default"
+                />
+              </div>
             </div>
 
             <div>
