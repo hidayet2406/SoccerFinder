@@ -107,6 +107,7 @@ export function LandingPageClient({
 
   // Create Modal state
   const [createOpen, setCreateOpen] = useState(false);
+  const [isAppleMobile, setIsAppleMobile] = useState(false);
   const [createLimitMatch, setCreateLimitMatch] = useState<MatchItem | null>(null);
   const [createVenue, setCreateVenue] = useState('');
   const [createDistrict, setCreateDistrict] = useState(BAKU_DISTRICTS[0]);
@@ -123,6 +124,12 @@ export function LandingPageClient({
   const [createState, setCreateState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [deleteMatchLoading, setDeleteMatchLoading] = useState(false);
   const [createFeedback, setCreateFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    const isIPhoneOrIPad = /iPhone|iPad|iPod/i.test(window.navigator.userAgent)
+      || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+    setIsAppleMobile(isIPhoneOrIPad);
+  }, []);
 
   const formatGroupRef = useRef<HTMLDivElement | null>(null);
   const formatThumbRef = useRef<HTMLDivElement | null>(null);
@@ -1748,10 +1755,23 @@ export function LandingPageClient({
                 <label htmlFor="createDate" className="t-muted block text-xs font-semibold">
                   {lang === 'en' ? 'Date' : lang === 'ru' ? 'Дата' : 'Tarix'}
                 </label>
-                <div className="t-bg-soft t-border relative mt-1.5 flex min-h-[52px] min-w-0 w-full items-center rounded-xl border px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
-                  <span className="t-ink pointer-events-none block w-full text-center text-sm font-medium">
-                    {formatMatchDate(createDate, lang)}
-                  </span>
+                {isAppleMobile ? (
+                  <div className="t-bg-soft t-border relative mt-1.5 flex min-h-[52px] min-w-0 w-full items-center rounded-xl border px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
+                    <span className="t-ink pointer-events-none block w-full text-center text-sm font-medium">
+                      {formatMatchDate(createDate, lang)}
+                    </span>
+                    <input
+                      id="createDate"
+                      type="date"
+                      required
+                      min={getBakuDate()}
+                      value={createDate}
+                      aria-label={lang === 'en' ? 'Match date' : lang === 'ru' ? 'Дата игры' : 'Oyun tarixi'}
+                      onChange={(event) => setCreateDate(event.target.value)}
+                      className="absolute inset-0 h-full min-w-0 w-full cursor-pointer opacity-0"
+                    />
+                  </div>
+                ) : (
                   <input
                     id="createDate"
                     type="date"
@@ -1760,9 +1780,9 @@ export function LandingPageClient({
                     value={createDate}
                     aria-label={lang === 'en' ? 'Match date' : lang === 'ru' ? 'Дата игры' : 'Oyun tarixi'}
                     onChange={(event) => setCreateDate(event.target.value)}
-                    className="absolute inset-0 h-full min-w-0 w-full cursor-pointer opacity-0"
+                    className="t-bg-soft t-border t-ink mt-1.5 block min-w-0 w-full rounded-xl border px-3 py-2.5 text-base focus:border-emerald-500 focus:outline-none sm:text-sm"
                   />
-                </div>
+                )}
               </div>
               <div className="col-span-4 grid min-w-0 grid-cols-2 gap-3">
                 <div className="min-w-0">
