@@ -1686,7 +1686,7 @@ export function LandingPageClient({
                   required
                   min={0}
                   max={(createFormat === '5v5' ? 10 : createFormat === '7v7' ? 14 : 12) - 1}
-                  value={createNeededCount}
+                  value={Number(createNeededCount) === 0 ? '' : createNeededCount}
                   onChange={(event) => {
                     const formatLimit = (createFormat === '5v5' ? 10 : createFormat === '7v7' ? 14 : 12) - 1;
                     const nextTotal = Math.min(formatLimit, Math.max(0, Number(event.target.value) || 0));
@@ -1705,7 +1705,7 @@ export function LandingPageClient({
                         aria-label={`${roleLabel(lang, role)} ${lang === 'en' ? 'count' : lang === 'ru' ? 'количество' : 'sayı'}`}
                         type="number"
                         min={0}
-                        value={createRoleCounts[role]}
+                        value={createRoleCounts[role] === 0 ? '' : createRoleCounts[role]}
                         onChange={(event) => setCreateRoleCounts((counts) => ({
                           ...counts,
                           [role]: Math.max(0, Number(event.target.value) || 0),
