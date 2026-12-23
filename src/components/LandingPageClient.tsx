@@ -928,7 +928,7 @@ export function LandingPageClient({
                       </div>
                       <span className="t-bg-soft t-border t-ink tabular-nums shrink-0 rounded-xl border px-2.5 py-1 text-xs font-bold">{match.format}</span>
                     </div>
-                    <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
+                    <div className="mt-4 flex flex-col items-start gap-2 text-xs">
                       <span className="t-bg-soft t-muted tabular-nums rounded-lg px-2.5 py-1 font-medium">{formatMatchDate(match.match_date, lang)} · {match.start_time.slice(0, 5)}</span>
                       <span className="rounded-lg bg-emerald-500/15 px-2.5 py-1 font-semibold text-emerald-500">{roleLabel(lang, request.role)}{match.needed_role_counts?.[request.role] ? ` (${match.needed_role_counts[request.role]})` : ''}</span>
                       <span className="t-bg-soft t-muted rounded-lg px-2.5 py-1 font-medium">{lang === 'en' ? 'Level' : lang === 'ru' ? 'Уровень' : 'Səviyyə'} · {skillLevelLabel(lang, match.required_skill_level ?? 'amateur')}</span>
