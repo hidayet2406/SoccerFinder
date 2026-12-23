@@ -66,6 +66,7 @@ export function LandingPageClient({
   const authErrorCode = searchParams.get('error_code');
 
   const [matches, setMatches] = useState<MatchItem[]>(initialMatches);
+  const [currentTime, setCurrentTime] = useState(() => Date.now());
   const [pitches] = useState<PitchItem[]>(initialPitches);
   const [metrics] = useState<LiveMetrics>(initialMetrics);
 
@@ -238,7 +239,26 @@ export function LandingPageClient({
     return () => { active = false; };
   }, [user]);
 
+  useEffect(() => {
+    const refreshVisibleMatches = async () => {
+      setCurrentTime(Date.now());
+      try {
+        const response = await fetch('/api/matches', { cache: 'no-store' });
+        const data = await response.json();
+        if (response.ok && Array.isArray(data.matches)) setMatches(data.matches as MatchItem[]);
+      } catch {
+        // Expired games are still filtered locally if the refresh is offline.
+      }
+    };
+    const timer = window.setInterval(() => { void refreshVisibleMatches(); }, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const filteredMatches = matches.filter((m) => {
+    const matchDate = m.match_date || getBakuDate(m.day === 'tomorrow' ? 1 : 0);
+    const matchTime = m.time.slice(0, 5);
+    const kickoff = new Date(`${matchDate}T${matchTime}:00+04:00`).getTime();
+    if (Number.isFinite(kickoff) && kickoff <= currentTime) return false;
     const okFormat = activeFormat === 'all' || m.format === activeFormat;
     const okUrgent = !urgentOnly || m.urgent;
     const okMine = !myGamesOnly || (!!user && m.organizer_id === user.id);
@@ -1728,15 +1748,21 @@ export function LandingPageClient({
                 <label htmlFor="createDate" className="t-muted block text-xs font-semibold">
                   {lang === 'en' ? 'Date' : lang === 'ru' ? 'Дата' : 'Tarix'}
                 </label>
-                <input
-                  id="createDate"
-                  type="date"
-                  required
-                  min={getBakuDate()}
-                  value={createDate}
-                  onChange={(event) => setCreateDate(event.target.value)}
-                  className="t-bg-soft t-border t-ink mt-1.5 block min-w-0 w-full rounded-xl border px-3 py-2.5 text-base focus:border-emerald-500 focus:outline-none sm:text-sm"
-                />
+                <div className="t-bg-soft t-border relative mt-1.5 flex min-h-[52px] min-w-0 w-full items-center rounded-xl border px-3.5 py-2.5 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20">
+                  <span className="t-ink pointer-events-none block w-full text-center text-sm font-medium">
+                    {formatMatchDate(createDate, lang)}
+                  </span>
+                  <input
+                    id="createDate"
+                    type="date"
+                    required
+                    min={getBakuDate()}
+                    value={createDate}
+                    aria-label={lang === 'en' ? 'Match date' : lang === 'ru' ? 'Дата игры' : 'Oyun tarixi'}
+                    onChange={(event) => setCreateDate(event.target.value)}
+                    className="absolute inset-0 h-full min-w-0 w-full cursor-pointer opacity-0"
+                  />
+                </div>
               </div>
               <div className="col-span-4 grid min-w-0 grid-cols-2 gap-3">
                 <div className="min-w-0">
