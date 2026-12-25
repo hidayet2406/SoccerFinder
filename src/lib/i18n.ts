@@ -3,8 +3,7 @@ import type { Lang } from './types';
 export interface MegaMenuMatches {
   links: { title: string; desc: string; href: string }[];
   featuredLabel: string;
-  featuredTitle: string;
-  featuredMeta: string;
+  featuredEmpty: string;
 }
 
 export interface MegaMenuPitches {
@@ -195,8 +194,7 @@ export const I18N: Record<Lang, TranslationDict> = {
           { title: '5v5 / 6v6 / 7v7', desc: 'Formatına görə oyunları filtrlə', href: '#oyunlar' },
         ],
         featuredLabel: 'Seçilmiş canlı oyun',
-        featuredTitle: 'Gənclik Arena · 6v6',
-        featuredMeta: 'Bu gün 21:00 · 1 Qapıçı · 12 AZN',
+        featuredEmpty: 'Hazırda gələcək oyun yoxdur',
       },
       pitches: {
         districts: [
@@ -322,8 +320,7 @@ export const I18N: Record<Lang, TranslationDict> = {
           { title: '5v5 / 6v6 / 7v7', desc: 'Filter matches by pitch format', href: '#oyunlar' },
         ],
         featuredLabel: 'Featured Live Match',
-        featuredTitle: 'Ganjlik Arena · 6v6',
-        featuredMeta: 'Today 21:00 · 1 Goalkeeper · 12 AZN',
+        featuredEmpty: 'No upcoming matches',
       },
       pitches: {
         districts: [
@@ -449,8 +446,7 @@ export const I18N: Record<Lang, TranslationDict> = {
           { title: '5v5 / 6v6 / 7v7', desc: 'Фильтр по формату поля', href: '#oyunlar' },
         ],
         featuredLabel: 'Рекомендуемый матч',
-        featuredTitle: 'Ganjlik Arena · 6v6',
-        featuredMeta: 'Сегодня 21:00 · 1 Вратарь · 12 AZN',
+        featuredEmpty: 'Нет предстоящих игр',
       },
       pitches: {
         districts: [

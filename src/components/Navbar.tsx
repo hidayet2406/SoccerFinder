@@ -11,6 +11,66 @@ interface NavbarProps {
   minimal?: boolean;
 }
 
+interface FeaturedMatch {
+  venue: string;
+  format: string;
+  matchDate: string;
+  time: string;
+  goalkeeperCount: number;
+  price: number;
+  startsAt: number;
+}
+
+function getBakuDateParts(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Baku',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  return {
+    year: Number(parts.find((part) => part.type === 'year')?.value),
+    month: Number(parts.find((part) => part.type === 'month')?.value),
+    day: Number(parts.find((part) => part.type === 'day')?.value),
+  };
+}
+
+function getUpcomingFeaturedMatch(rows: unknown[]): FeaturedMatch | null {
+  const today = getBakuDateParts();
+  const todayDate = `${today.year}-${String(today.month).padStart(2, '0')}-${String(today.day).padStart(2, '0')}`;
+  const tomorrowValue = new Date(Date.UTC(today.year, today.month - 1, today.day + 1));
+  const tomorrowDate = `${tomorrowValue.getUTCFullYear()}-${String(tomorrowValue.getUTCMonth() + 1).padStart(2, '0')}-${String(tomorrowValue.getUTCDate()).padStart(2, '0')}`;
+
+  const upcoming = rows.flatMap((value) => {
+    if (!value || typeof value !== 'object') return [];
+    const row = value as Record<string, unknown>;
+    const time = String(row.start_time ?? row.time ?? '').slice(0, 5);
+    const matchDate = typeof row.match_date === 'string'
+      ? row.match_date.slice(0, 10)
+      : row.day === 'tomorrow' ? tomorrowDate : todayDate;
+    if (!/^\d{2}:\d{2}$/.test(time)) return [];
+
+    const startsAt = Date.parse(`${matchDate}T${time}:00+04:00`);
+    if (!Number.isFinite(startsAt) || startsAt <= Date.now()) return [];
+
+    const roleCounts = (row.needed_role_counts ?? row.roleCounts) as Record<string, unknown> | undefined;
+    const goalkeeperCount = Number(
+      roleCounts?.gk ?? (row.role === 'gk' ? row.needed_count ?? (Number(row.max ?? 0) - Number(row.filled ?? 0)) : 0)
+    );
+    return [{
+      venue: String(row.venue ?? ''),
+      format: String(row.format ?? ''),
+      matchDate,
+      time,
+      goalkeeperCount: Number.isFinite(goalkeeperCount) ? goalkeeperCount : 0,
+      price: Number(row.price_per_player ?? row.price ?? 0),
+      startsAt,
+    }];
+  });
+
+  return upcoming.sort((a, b) => a.startsAt - b.startsAt)[0] ?? null;
+}
+
 export function Navbar({ onOpenCreate, minimal = false }: NavbarProps) {
   const { lang, setLang, t, theme, toggleTheme, user, notifications, unreadCount, markNotificationRead, markAllNotificationsRead } = useApp();
   const navCopy = {
@@ -23,12 +83,34 @@ export function Navbar({ onOpenCreate, minimal = false }: NavbarProps) {
   const [megaType, setMegaType] = useState<'matches' | 'pitches' | null>(null);
   const [megaStyle, setMegaStyle] = useState<React.CSSProperties>({});
   const [notifOpen, setNotifOpen] = useState(false);
+  const [featuredMatch, setFeaturedMatch] = useState<FeaturedMatch | null>(null);
 
   const megaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const megaContentRef = useRef<HTMLDivElement | null>(null);
   const langGroupRef = useRef<HTMLDivElement | null>(null);
   const langThumbRef = useRef<HTMLDivElement | null>(null);
   const notifRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadFeaturedMatch = async () => {
+      try {
+        const response = await fetch('/api/matches', { cache: 'no-store' });
+        if (!response.ok) throw new Error('Could not load matches');
+        const data = await response.json();
+        if (active) setFeaturedMatch(getUpcomingFeaturedMatch(Array.isArray(data.matches) ? data.matches : []));
+      } catch {
+        if (active) setFeaturedMatch(null);
+      }
+    };
+
+    void loadFeaturedMatch();
+    const interval = window.setInterval(() => void loadFeaturedMatch(), 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, []);
 
   // Move spring pill indicator on language change / resize
   useEffect(() => {
@@ -420,8 +502,20 @@ export function Navbar({ onOpenCreate, minimal = false }: NavbarProps) {
                   <span className="inline-flex rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-500">
                     {t.mega.matches.featuredLabel}
                   </span>
-                  <div className="t-ink mt-2.5 text-sm font-bold">{t.mega.matches.featuredTitle}</div>
-                  <div className="t-muted mt-1 text-xs">{t.mega.matches.featuredMeta}</div>
+                  <div className="t-ink mt-2.5 text-sm font-bold">
+                    {featuredMatch ? `${featuredMatch.venue} · ${featuredMatch.format}` : t.mega.matches.featuredEmpty}
+                  </div>
+                  {featuredMatch && (
+                    <div className="t-muted mt-1 text-xs">
+                      {new Intl.DateTimeFormat(lang === 'az' ? 'az-AZ' : lang === 'ru' ? 'ru-RU' : 'en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        timeZone: 'Asia/Baku',
+                      }).format(new Date(`${featuredMatch.matchDate}T12:00:00+04:00`))} · {featuredMatch.time}
+                      {featuredMatch.goalkeeperCount > 0 && ` · ${featuredMatch.goalkeeperCount} ${lang === 'en' ? 'Goalkeeper' : lang === 'ru' ? 'вратарь' : 'Qapıçı'}`}
+                      {featuredMatch.price > 0 && ` · ${featuredMatch.price} AZN`}
+                    </div>
+                  )}
                 </div>
                 <Link
                   href={minimal ? '/#oyunlar' : '#oyunlar'}
