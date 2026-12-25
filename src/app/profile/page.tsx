@@ -3,13 +3,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogOut, Check, X, Calendar, User, House } from 'lucide-react';
+import { LogOut, Check, X, User, House } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { createClient } from '@/lib/supabase/client';
 import { formatMatchDate } from '@/lib/match-date';
 import { formatAzerbaijanPhoneLocal, getAzerbaijanPhoneDigits } from '@/lib/azerbaijan-phone';
-import type { MatchRequestRecord, ReservationRecord, SkillLevel } from '@/lib/types';
+import type { MatchRequestRecord, SkillLevel } from '@/lib/types';
 
 interface MyMatch {
   id: string;
@@ -45,7 +45,6 @@ export default function ProfilePage() {
   const [myMatches, setMyMatches] = useState<MyMatch[]>([]);
   const [incomingRequests, setIncomingRequests] = useState<MatchRequestRecord[]>([]);
   const [myRequests, setMyRequests] = useState<MatchRequestRecord[]>([]);
-  const [reservations, setReservations] = useState<ReservationRecord[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
   const loadAll = useCallback(async () => {
@@ -57,7 +56,7 @@ export default function ProfilePage() {
 
     setLoadingData(true);
     try {
-      const [profileRes, matchesRes, sentReqRes, resvRes] = await Promise.all([
+      const [profileRes, matchesRes, sentReqRes] = await Promise.all([
         supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
         supabase
           .from('matches')
@@ -69,11 +68,6 @@ export default function ProfilePage() {
           .select('*, matches(id, venue, district, start_time, match_date, format, price_per_player, organizer_id, organizer_name, organizer_rating)')
           .eq('user_id', user.id)
           .order('created_at', { ascending: false }),
-        supabase
-          .from('reservations')
-          .select('*, pitches(id, name, district, price_per_hour)')
-          .eq('user_id', user.id)
-          .order('reservation_date', { ascending: false }),
       ]);
 
       const metadataName = [user.user_metadata?.full_name, user.user_metadata?.name]
@@ -89,7 +83,6 @@ export default function ProfilePage() {
       const ownMatches = (matchesRes.data as MyMatch[]) ?? [];
       setMyMatches(ownMatches);
       setMyRequests((sentReqRes.data as MatchRequestRecord[]) ?? []);
-      setReservations((resvRes.data as ReservationRecord[]) ?? []);
 
       if (ownMatches.length > 0) {
         const matchIds = ownMatches.map((m) => m.id);
@@ -174,13 +167,6 @@ export default function ProfilePage() {
       setViewOrganizer(null);
     } finally {
       setOrganizerLoading(false);
-    }
-  };
-
-  const handleCancelReservation = async (id: string) => {
-    const res = await fetch(`/api/reservations?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
-    if (res.ok) {
-      await loadAll();
     }
   };
 
@@ -464,45 +450,6 @@ export default function ProfilePage() {
               )}
             </section>
 
-            {/* My Pitch Reservations */}
-            <section className="surface-card rounded-3xl p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="t-ink flex items-center gap-2 text-base font-bold">
-                  <Calendar className="h-4 w-4 text-emerald-500" />
-                  <span>Rezervasiyalarım ({reservations.length})</span>
-                </h2>
-                <Link href="/rezervasiya" className="text-xs font-bold text-emerald-500 hover:underline">
-                  + Yeni rezervasiya
-                </Link>
-              </div>
-              {reservations.length === 0 ? (
-                <p className="t-muted mt-3 text-xs">Hələ aktiv meydança rezervasiyanız yoxdur.</p>
-              ) : (
-                <div className="mt-4 space-y-2.5">
-                  {reservations.map((r) => (
-                    <div key={r.id} className="t-bg-soft t-border flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 text-xs">
-                      <div>
-                        <div className="t-ink font-bold">{r.pitches?.name || 'Meydança'}</div>
-                        <div className="t-muted">
-                          {r.reservation_date} · {String(r.start_hour).padStart(2, '0')}:00 · {r.player_count} oyunçu
-                        </div>
-                      </div>
-                      {r.status === 'confirmed' ? (
-                        <button
-                          type="button"
-                          onClick={() => handleCancelReservation(r.id)}
-                          className="rounded-full bg-red-500/15 px-3 py-1 font-semibold text-red-500 hover:bg-red-500 hover:text-white"
-                        >
-                          Ləğv et
-                        </button>
-                      ) : (
-                        <span className="t-muted font-semibold">Ləğv edilib</span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
           </div>
         </div>
       </main>

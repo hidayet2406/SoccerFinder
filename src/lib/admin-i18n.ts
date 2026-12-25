@@ -20,6 +20,7 @@ export interface AdminDict {
     matches: string;
     requests: string;
     pitches: string;
+    reservations: string;
     goalkeepers: string;
     ratings: string;
     notifications: string;
@@ -122,6 +123,7 @@ export const ADMIN_I18N: Record<Lang, AdminDict> = {
       matches: 'Oyunlar',
       requests: 'Qoşulma Sorğuları',
       pitches: 'Meydançalar',
+      reservations: 'Rezervasiyalar',
       goalkeepers: 'Qapıçı Elanları',
       ratings: 'Qiymətləndirmələr',
       notifications: 'Bildirişlər',
@@ -222,6 +224,7 @@ export const ADMIN_I18N: Record<Lang, AdminDict> = {
       matches: 'Matches',
       requests: 'Join Requests',
       pitches: 'Pitches',
+      reservations: 'Reservations',
       goalkeepers: 'Goalkeepers',
       ratings: 'Ratings',
       notifications: 'Notifications',
@@ -322,6 +325,7 @@ export const ADMIN_I18N: Record<Lang, AdminDict> = {
       matches: 'Матчи',
       requests: 'Заявки на участие',
       pitches: 'Поля',
+      reservations: 'Бронирования',
       goalkeepers: 'Вратари',
       ratings: 'Оценки',
       notifications: 'Уведомления',

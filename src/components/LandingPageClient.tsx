@@ -1243,10 +1243,9 @@ export function LandingPageClient({
               </div>
             ) : (
               pitches.map((p) => (
-                <Link
+                <div
                   key={p.id}
-                  href={`/rezervasiya?pitch=${encodeURIComponent(p.id)}`}
-                  className="pitch-row t-border flex flex-col justify-between gap-2 px-6 py-5 transition hover:bg-emerald-500/10 sm:flex-row sm:items-center"
+                  className="pitch-row t-border flex flex-col justify-between gap-2 px-6 py-5 sm:flex-row sm:items-center"
                   onMouseEnter={() => {
                     if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
                       setHoveredPitch(p);
@@ -1274,7 +1273,7 @@ export function LandingPageClient({
                   <div className="tabular-nums text-sm font-bold text-emerald-500 sm:text-base">
                     {p.price} {t.per_hour}
                   </div>
-                </Link>
+                </div>
               ))
             )}
           </div>

@@ -44,6 +44,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'matches', href: '/admin/matches', icon: CalendarDays },
   { key: 'requests', href: '/admin/requests', icon: UserCheck },
   { key: 'pitches', href: '/admin/pitches', icon: MapPin },
+  { key: 'reservations', href: '/admin/reservations', icon: CalendarDays },
   { key: 'goalkeepers', href: '/admin/goalkeepers', icon: Shield },
   { key: 'ratings', href: '/admin/ratings', icon: Star },
   { key: 'notifications', href: '/admin/notifications', icon: Bell },
