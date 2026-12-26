@@ -30,11 +30,12 @@ export function HeroCanvas() {
       ctx.translate(x, y);
       ctx.rotate(angle);
 
-      // Outer glow
+      // Subtle frosted rim ring (no glow)
       ctx.beginPath();
-      ctx.arc(0, 0, radius * 2.1, 0, Math.PI * 2);
-      ctx.fillStyle = isDark ? 'rgba(16, 185, 129, 0.22)' : 'rgba(16, 185, 129, 0.16)';
-      ctx.fill();
+      ctx.arc(0, 0, radius * 1.45, 0, Math.PI * 2);
+      ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.10)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
 
       // Ball body
       ctx.beginPath();
@@ -284,14 +285,14 @@ export function HeroCanvas() {
       ctx.stroke();
       ctx.restore();
 
-      nodes.forEach((n, idx) => {
-        const pulse = 5 + Math.sin(tSec * 2.5 + idx) * 2.2;
+      nodes.forEach((n) => {
         ctx.beginPath();
-        ctx.arc(n.x, n.y, pulse + 5, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(16, 185, 129, 0.15)';
-        ctx.fill();
+        ctx.arc(n.x, n.y, 7.5, 0, Math.PI * 2);
+        ctx.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.10)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
         ctx.beginPath();
-        ctx.arc(n.x, n.y, 4, 0, Math.PI * 2);
+        ctx.arc(n.x, n.y, 3.5, 0, Math.PI * 2);
         ctx.fillStyle = '#10B981';
         ctx.fill();
 

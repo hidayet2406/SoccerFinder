@@ -33,24 +33,6 @@ interface LandingPageClientProps {
   usingSupabase: boolean;
 }
 
-function LiquidGlassText({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return (
-    <span
-      className={`liquid-glass-wrap ${className}`}
-      onMouseMove={(event) => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        event.currentTarget.style.setProperty('--gx', `${event.clientX - rect.left}px`);
-        event.currentTarget.style.setProperty('--gy', `${event.clientY - rect.top}px`);
-      }}
-    >
-      <span className="liquid-glass-aura" aria-hidden="true">{children}</span>
-      <span className="liquid-glass-base">{children}</span>
-      <span className="liquid-glass-sheen" aria-hidden="true">{children}</span>
-      <span className="liquid-glass-glow" aria-hidden="true">{children}</span>
-    </span>
-  );
-}
-
 interface JoinedMatchRequest {
   id: string;
   status: 'pending' | 'accepted';
@@ -810,7 +792,12 @@ export function LandingPageClient({
             <h1 className="hero-stagger t-ink mt-7 text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] sm:text-6xl md:text-[4.35rem]">
               <span>{t.hero_title_1}</span>
               <span className="mt-1 block">
-                <LiquidGlassText className="editorial-serif text-[1.12em]">{t.hero_title_2}</LiquidGlassText>
+                <span className="editorial-serif liquid-glass-wrap text-[1.12em]">
+                  <span className="liquid-glass-base">{t.hero_title_2}</span>
+                  <span className="liquid-glass-sheen" aria-hidden="true">
+                    {t.hero_title_2}
+                  </span>
+                </span>
               </span>
             </h1>
 
@@ -845,6 +832,56 @@ export function LandingPageClient({
         </section>
 
         {/* =========================================================
+            LIVE METRICS (MAGIC UI NUMBER TICKER — 4 CARDS)
+        ========================================================== */}
+        <section id="metrikler" className="reveal-section mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:gap-5">
+            <div className="surface-card rounded-3xl p-6">
+              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_players}</div>
+              <div className="t-ink mt-2.5 flex items-baseline gap-0.5 text-4xl font-extrabold tracking-tight">
+                <span className="kpi-counter tabular-nums" data-target={metrics.activePlayers}>
+                  {metrics.activePlayers.toLocaleString('en-US')}
+                </span>
+                <span className="text-emerald-500">+</span>
+              </div>
+              <p className="t-muted mt-1.5 text-xs">{t.metric_players_desc}</p>
+            </div>
+
+            <div className="surface-card rounded-3xl p-6">
+              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_filled}</div>
+              <div className="t-ink mt-2.5 flex items-baseline gap-1 text-4xl font-extrabold tracking-tight">
+                <span className="kpi-counter tabular-nums" data-target={metrics.filledToday}>
+                  {metrics.filledToday}
+                </span>
+              </div>
+              <p className="t-muted mt-1.5 text-xs">{t.metric_filled_desc}</p>
+            </div>
+
+            <div className="surface-card rounded-3xl p-6">
+              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_time}</div>
+              <div className="t-ink mt-2.5 flex items-baseline gap-1.5 text-4xl font-extrabold tracking-tight">
+                <span className="kpi-counter tabular-nums" data-target={metrics.avgFillMinutes}>
+                  {metrics.avgFillMinutes}
+                </span>
+                <span className="editorial-serif t-emerald text-3xl">{t.unit_min}</span>
+              </div>
+              <p className="t-muted mt-1.5 text-xs">{t.metric_time_desc}</p>
+            </div>
+
+            <div className="surface-card rounded-3xl p-6">
+              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_show}</div>
+              <div className="t-ink mt-2.5 flex items-baseline gap-0.5 text-4xl font-extrabold tracking-tight">
+                <span className="kpi-counter tabular-nums" data-target={metrics.showUpRate}>
+                  {metrics.showUpRate}
+                </span>
+                <span className="text-emerald-500">%</span>
+              </div>
+              <p className="t-muted mt-1.5 text-xs">{t.metric_show_desc}</p>
+            </div>
+          </div>
+        </section>
+
+        {/* =========================================================
             BAKIDA AÇIQ OYUNLAR (HOVER-TO-EXPAND + SPOTLIGHT + SPRING TOGGLES)
         ========================================================== */}
         {user && joinedRequests.length > 0 && (
@@ -856,9 +893,9 @@ export function LandingPageClient({
                 </span>
                 <h2 id="joined-roster-title" className="t-ink mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
                   <span>{lang === 'en' ? 'My joined' : lang === 'ru' ? 'Мои заявки на' : 'Qoşulduğum'}</span>{' '}
-                  <LiquidGlassText className="editorial-serif text-[1.12em]">
+                  <span className="editorial-serif t-emerald text-[1.12em]">
                     {lang === 'en' ? 'roster' : lang === 'ru' ? 'участие' : 'kadro'}
-                  </LiquidGlassText>
+                  </span>
                 </h2>
               </div>
               <Link href="/profile" className="text-xs font-semibold text-emerald-600 underline underline-offset-2">
@@ -977,7 +1014,7 @@ export function LandingPageClient({
               <span className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-500">{t.matches_kicker}</span>
               <h2 className="t-ink mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
                 <span>{t.matches_title_1}</span>{' '}
-                <LiquidGlassText className="editorial-serif text-[1.12em]">{t.matches_title_2}</LiquidGlassText>
+                <span className="editorial-serif t-emerald text-[1.12em]">{t.matches_title_2}</span>
               </h2>
               <p className="t-muted mt-2 max-w-xl text-sm sm:text-base">{t.matches_subtitle}</p>
             </div>
@@ -1164,7 +1201,7 @@ export function LandingPageClient({
               <span className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-500">{t.how_kicker}</span>
               <h2 className="t-ink mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
                 <span>{t.how_title_1}</span>{' '}
-                <LiquidGlassText className="editorial-serif text-[1.12em]">{t.how_title_2}</LiquidGlassText>
+                <span className="editorial-serif t-emerald text-[1.12em]">{t.how_title_2}</span>
               </h2>
             </div>
 
@@ -1202,7 +1239,7 @@ export function LandingPageClient({
             <span className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-500">{t.pitches_kicker}</span>
             <h2 className="t-ink mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
               <span>{t.pitches_title_1}</span>{' '}
-              <LiquidGlassText className="editorial-serif text-[1.12em]">{t.pitches_title_2}</LiquidGlassText>
+              <span className="editorial-serif t-emerald text-[1.12em]">{t.pitches_title_2}</span>
             </h2>
             <p className="t-muted mt-2 text-sm sm:text-base">{t.pitches_subtitle}</p>
           </div>
@@ -1258,7 +1295,7 @@ export function LandingPageClient({
             <span className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-500">{t.faq_kicker}</span>
             <h2 className="t-ink mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">
               <span>{t.faq_title_1}</span>{' '}
-              <LiquidGlassText className="editorial-serif text-[1.12em]">{t.faq_title_2}</LiquidGlassText>
+              <span className="editorial-serif t-emerald text-[1.12em]">{t.faq_title_2}</span>
             </h2>
           </div>
 
