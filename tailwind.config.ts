@@ -10,7 +10,7 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ['var(--font-plus-jakarta-sans)', '"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        serif: ['var(--font-instrument-serif)', '"Instrument Serif"', 'Georgia', 'serif'],
+        serif: ['var(--font-barlow-condensed)', '"Barlow Condensed"', 'sans-serif'],
       },
     },
   },

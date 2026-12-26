@@ -791,8 +791,26 @@ export function LandingPageClient({
 
             <h1 className="hero-stagger t-ink mt-7 text-4xl font-extrabold leading-[1.06] tracking-[-0.035em] sm:text-6xl md:text-[4.35rem]">
               <span>{t.hero_title_1}</span>
-              <span className="editorial-serif t-emerald mt-1 block text-[1.12em]">
-                {t.hero_title_2}
+              <span className="mt-1 block">
+                <span
+                  className="editorial-serif liquid-glass-wrap text-[1.12em]"
+                  onMouseMove={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    e.currentTarget.style.setProperty('--gx', `${e.clientX - rect.left}px`);
+                    e.currentTarget.style.setProperty('--gy', `${e.clientY - rect.top}px`);
+                  }}
+                >
+                  <span className="liquid-glass-aura" aria-hidden="true">
+                    {t.hero_title_2}
+                  </span>
+                  <span className="liquid-glass-base">{t.hero_title_2}</span>
+                  <span className="liquid-glass-sheen" aria-hidden="true">
+                    {t.hero_title_2}
+                  </span>
+                  <span className="liquid-glass-glow" aria-hidden="true">
+                    {t.hero_title_2}
+                  </span>
+                </span>
               </span>
             </h1>
 
@@ -822,56 +840,6 @@ export function LandingPageClient({
                 </svg>
                 <span>{t.cta_create_match}</span>
               </button>
-            </div>
-          </div>
-        </section>
-
-        {/* =========================================================
-            LIVE METRICS (MAGIC UI NUMBER TICKER — 4 CARDS)
-        ========================================================== */}
-        <section id="metrikler" className="reveal-section mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:gap-5">
-            <div className="surface-card rounded-3xl p-6">
-              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_players}</div>
-              <div className="t-ink mt-2.5 flex items-baseline gap-0.5 text-4xl font-extrabold tracking-tight">
-                <span className="kpi-counter tabular-nums" data-target={metrics.activePlayers}>
-                  {metrics.activePlayers.toLocaleString('en-US')}
-                </span>
-                <span className="text-emerald-500">+</span>
-              </div>
-              <p className="t-muted mt-1.5 text-xs">{t.metric_players_desc}</p>
-            </div>
-
-            <div className="surface-card rounded-3xl p-6">
-              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_filled}</div>
-              <div className="t-ink mt-2.5 flex items-baseline gap-1 text-4xl font-extrabold tracking-tight">
-                <span className="kpi-counter tabular-nums" data-target={metrics.filledToday}>
-                  {metrics.filledToday}
-                </span>
-              </div>
-              <p className="t-muted mt-1.5 text-xs">{t.metric_filled_desc}</p>
-            </div>
-
-            <div className="surface-card rounded-3xl p-6">
-              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_time}</div>
-              <div className="t-ink mt-2.5 flex items-baseline gap-1.5 text-4xl font-extrabold tracking-tight">
-                <span className="kpi-counter tabular-nums" data-target={metrics.avgFillMinutes}>
-                  {metrics.avgFillMinutes}
-                </span>
-                <span className="editorial-serif t-emerald text-3xl">{t.unit_min}</span>
-              </div>
-              <p className="t-muted mt-1.5 text-xs">{t.metric_time_desc}</p>
-            </div>
-
-            <div className="surface-card rounded-3xl p-6">
-              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_show}</div>
-              <div className="t-ink mt-2.5 flex items-baseline gap-0.5 text-4xl font-extrabold tracking-tight">
-                <span className="kpi-counter tabular-nums" data-target={metrics.showUpRate}>
-                  {metrics.showUpRate}
-                </span>
-                <span className="text-emerald-500">%</span>
-              </div>
-              <p className="t-muted mt-1.5 text-xs">{t.metric_show_desc}</p>
             </div>
           </div>
         </section>
@@ -1322,15 +1290,14 @@ export function LandingPageClient({
       <footer className="t-border border-t" style={{ background: 'var(--bg-surface)' }}>
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
-            <svg className="h-6 w-6" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-              <path
-                d="M24 3C14.0589 3 6 11.0589 6 21C6 31.8 18.45 42.15 22.65 45.35C23.45 45.95 24.55 45.95 25.35 45.35C29.55 42.15 42 31.8 42 21C42 11.0589 33.9411 3 24 3Z"
-                fill="#16A34A"
-              />
-              <circle cx="24" cy="20.5" r="11" fill="#FFFFFF" />
-              <circle cx="24" cy="20.5" r="9.2" fill="#16A34A" />
-              <polygon points="24,16 28.2,19.1 26.6,24 21.4,24 19.8,19.1" fill="#FFFFFF" />
-            </svg>
+            <img
+              src="/icons/icon-emerald.png"
+              alt=""
+              width={28}
+              height={28}
+              aria-hidden="true"
+              className="brand-icon h-7 w-7 shrink-0 object-contain"
+            />
             <span className="t-ink text-sm">
               <span className="font-normal">Soccer</span>
               <span className="font-bold">Finder</span>

@@ -189,21 +189,14 @@ export function Navbar({ onOpenCreate, minimal = false }: NavbarProps) {
             href="/"
             className="flex items-center gap-2.5 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
           >
-            <svg className="h-8 w-8 shrink-0" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <path
-                d="M24 3C14.0589 3 6 11.0589 6 21C6 31.8 18.45 42.15 22.65 45.35C23.45 45.95 24.55 45.95 25.35 45.35C29.55 42.15 42 31.8 42 21C42 11.0589 33.9411 3 24 3Z"
-                fill="#16A34A"
-              />
-              <circle cx="24" cy="20.5" r="11" fill="#FFFFFF" />
-              <circle cx="24" cy="20.5" r="9.2" fill="#16A34A" />
-              <polygon points="24,16 28.2,19.1 26.6,24 21.4,24 19.8,19.1" fill="#FFFFFF" />
-              <path
-                d="M24 11.3V16M28.2 19.1L32.8 17.6M26.6 24L29.5 27.9M21.4 24L18.5 27.9M19.8 19.1L15.2 17.6"
-                stroke="#FFFFFF"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-              />
-            </svg>
+            <img
+              src="/icons/icon-emerald.png"
+              alt=""
+              width={36}
+              height={36}
+              aria-hidden="true"
+              className="brand-icon h-9 w-9 shrink-0 object-contain"
+            />
             <span className="t-ink text-lg tracking-tight sm:text-xl">
               <span className="font-normal">Soccer</span>
               <span className="font-bold">Finder</span>

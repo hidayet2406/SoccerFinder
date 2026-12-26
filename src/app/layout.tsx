@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, Instrument_Serif } from 'next/font/google';
+import { Plus_Jakarta_Sans, Barlow_Condensed } from 'next/font/google';
 import './globals.css';
 import { AppProviders } from '@/components/AppProviders';
 
@@ -10,11 +10,11 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
-const instrumentSerif = Instrument_Serif({
-  subsets: ['latin'],
-  weight: ['400'],
-  style: ['normal', 'italic'],
-  variable: '--font-instrument-serif',
+const barlowCondensed = Barlow_Condensed({
+  subsets: ['latin', 'latin-ext'],
+  weight: ['700'],
+  style: ['italic'],
+  variable: '--font-barlow-condensed',
   display: 'swap',
 });
 
@@ -39,7 +39,7 @@ export default function RootLayout({
     <html
       lang="az"
       data-theme="light"
-      className={`scroll-smooth ${plusJakartaSans.variable} ${instrumentSerif.variable}`}
+      className={`scroll-smooth ${plusJakartaSans.variable} ${barlowCondensed.variable}`}
       suppressHydrationWarning
     >
       <body className="selection:bg-emerald-500/25">
