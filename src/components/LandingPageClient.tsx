@@ -825,56 +825,6 @@ export function LandingPageClient({
         </section>
 
         {/* =========================================================
-            LIVE METRICS (MAGIC UI NUMBER TICKER — 4 CARDS)
-        ========================================================== */}
-        <section id="metrikler" className="reveal-section mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:gap-5">
-            <div className="surface-card rounded-3xl p-6">
-              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_players}</div>
-              <div className="t-ink mt-2.5 flex items-baseline gap-0.5 text-4xl font-extrabold tracking-tight">
-                <span className="kpi-counter tabular-nums" data-target={metrics.activePlayers}>
-                  {metrics.activePlayers.toLocaleString('en-US')}
-                </span>
-                <span className="text-emerald-500">+</span>
-              </div>
-              <p className="t-muted mt-1.5 text-xs">{t.metric_players_desc}</p>
-            </div>
-
-            <div className="surface-card rounded-3xl p-6">
-              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_filled}</div>
-              <div className="t-ink mt-2.5 flex items-baseline gap-1 text-4xl font-extrabold tracking-tight">
-                <span className="kpi-counter tabular-nums" data-target={metrics.filledToday}>
-                  {metrics.filledToday}
-                </span>
-              </div>
-              <p className="t-muted mt-1.5 text-xs">{t.metric_filled_desc}</p>
-            </div>
-
-            <div className="surface-card rounded-3xl p-6">
-              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_time}</div>
-              <div className="t-ink mt-2.5 flex items-baseline gap-1.5 text-4xl font-extrabold tracking-tight">
-                <span className="kpi-counter tabular-nums" data-target={metrics.avgFillMinutes}>
-                  {metrics.avgFillMinutes}
-                </span>
-                <span className="editorial-serif t-emerald text-3xl">{t.unit_min}</span>
-              </div>
-              <p className="t-muted mt-1.5 text-xs">{t.metric_time_desc}</p>
-            </div>
-
-            <div className="surface-card rounded-3xl p-6">
-              <div className="t-muted text-xs font-semibold uppercase tracking-[0.15em]">{t.metric_show}</div>
-              <div className="t-ink mt-2.5 flex items-baseline gap-0.5 text-4xl font-extrabold tracking-tight">
-                <span className="kpi-counter tabular-nums" data-target={metrics.showUpRate}>
-                  {metrics.showUpRate}
-                </span>
-                <span className="text-emerald-500">%</span>
-              </div>
-              <p className="t-muted mt-1.5 text-xs">{t.metric_show_desc}</p>
-            </div>
-          </div>
-        </section>
-
-        {/* =========================================================
             BAKIDA AÇIQ OYUNLAR (HOVER-TO-EXPAND + SPOTLIGHT + SPRING TOGGLES)
         ========================================================== */}
         {user && joinedRequests.length > 0 && (
