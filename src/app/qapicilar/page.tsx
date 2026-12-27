@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Shield, MapPin, Clock, Plus } from 'lucide-react';
+import { Shield, MapPin, Clock, Plus, Trash2 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { BAKU_DISTRICTS } from '@/lib/seed-data';
@@ -27,6 +27,8 @@ export default function GoalkeepersPage() {
   const [regError, setRegError] = useState<string | null>(null);
   const [regLoading, setRegLoading] = useState(false);
   const [profileReady, setProfileReady] = useState(false);
+  const [deletingListingId, setDeletingListingId] = useState<string | null>(null);
+  const [listingFeedback, setListingFeedback] = useState<string | null>(null);
 
   // Book GK Modal
   const [bookingGk, setBookingGk] = useState<GoalkeeperListing | null>(null);
@@ -125,6 +127,27 @@ export default function GoalkeepersPage() {
       setRegError('Şəbəkə xətası baş verdi.');
     } finally {
       setRegLoading(false);
+    }
+  };
+
+  const handleDeleteListing = async (listing: GoalkeeperListing) => {
+    if (!user || user.id !== listing.user_id || deletingListingId) return;
+    if (!window.confirm(`Delete your goalkeeper listing for ${listing.display_name}?`)) return;
+
+    setDeletingListingId(listing.id);
+    setListingFeedback(null);
+    try {
+      const response = await fetch(`/api/goalkeepers/${listing.id}`, { method: 'DELETE' });
+      const data = await response.json();
+      if (!response.ok) {
+        setListingFeedback(data.error || 'Could not delete the listing.');
+        return;
+      }
+      setListings((prev) => prev.filter((item) => item.id !== listing.id));
+    } catch {
+      setListingFeedback('Could not delete the listing. Try again.');
+    } finally {
+      setDeletingListingId(null);
     }
   };
 
@@ -228,6 +251,11 @@ export default function GoalkeepersPage() {
         </div>
 
         {/* Listings Grid */}
+        {listingFeedback && (
+          <p role="alert" className="mt-4 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-500">
+            {listingFeedback}
+          </p>
+        )}
         <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
           {loading ? (
             <div className="surface-card col-span-full rounded-3xl p-10 text-center">
@@ -275,13 +303,27 @@ export default function GoalkeepersPage() {
                     </div>
                     <div className="t-muted text-[11px]">oyun / yerində ödənilir</div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => { setBookingGk(gk); setBookFeedback(null); }}
-                    className="btn-fill btn-fill-emerald rounded-full px-4 py-2 text-xs font-semibold"
-                  >
-                    Sifariş et
-                  </button>
+                  <div className="flex items-center gap-2">
+                    {user?.id === gk.user_id && (
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteListing(gk)}
+                        disabled={deletingListingId === gk.id}
+                        aria-label="Delete my listing"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-500 disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {deletingListingId === gk.id ? 'Deleting...' : 'Delete'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { setBookingGk(gk); setBookFeedback(null); }}
+                      className="btn-fill btn-fill-emerald rounded-full px-4 py-2 text-xs font-semibold"
+                    >
+                      Sifaris et
+                    </button>
+                  </div>
                 </div>
               </div>
             ))
