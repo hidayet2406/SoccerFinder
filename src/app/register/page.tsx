@@ -102,7 +102,7 @@ export default function RegisterPage() {
         setError(verifyError.message);
         return;
       }
-      router.push('/complete-profile');
+      router.push('/complete-profile-password');
       router.refresh();
     } catch {
       setError(copy.verifyFailed);

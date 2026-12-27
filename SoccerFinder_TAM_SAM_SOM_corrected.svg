@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">SoccerFinder Baku market sizing</title>
+  <desc id="desc">Three clearly separated market stages: TAM 8,000 estimated mini-football players across Baku, SAM 2,000 estimated players in core target districts, and SOM a first-year target of 300 monthly active users.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5fbf7"/><stop offset="1" stop-color="#e8f5ee"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="12" stdDeviation="15" flood-color="#063b2b" flood-opacity=".10"/></filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#17a875"/></marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="1450" cy="65" r="190" fill="#d8eee3" opacity=".55"/>
+  <circle cx="90" cy="850" r="230" fill="#d8eee3" opacity=".38"/>
+  <text x="100" y="115" font-family="Arial, sans-serif" font-size="27" font-weight="700" letter-spacing="3" fill="#11875e">SOCCERFINDER · BAKU</text>
+  <text x="100" y="190" font-family="Arial, sans-serif" font-size="55" font-weight="800" fill="#10231b">Market size and first-year focus</text>
+  <text x="100" y="238" font-family="Arial, sans-serif" font-size="25" fill="#52675d">From the citywide player pool to a measurable active-user target</text>
+
+  <rect x="95" y="320" width="430" height="405" rx="28" fill="#ffffff" stroke="#b9dfcd" stroke-width="2" filter="url(#shadow)"/>
+  <rect x="95" y="320" width="430" height="13" rx="7" fill="#159a6c"/>
+  <text x="135" y="390" font-family="Arial, sans-serif" font-size="25" font-weight="800" letter-spacing="2" fill="#12875f">TAM</text>
+  <text x="135" y="470" font-family="Arial, sans-serif" font-size="68" font-weight="800" fill="#10231b">8,000</text>
+  <text x="135" y="520" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#273b31">Estimated mini-football players</text>
+  <text x="135" y="558" font-family="Arial, sans-serif" font-size="23" fill="#52675d">across Baku</text>
+  <line x1="135" y1="598" x2="485" y2="598" stroke="#e2eee7" stroke-width="2"/>
+  <text x="135" y="644" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#12875f">TOTAL ADDRESSABLE MARKET</text>
+  <text x="135" y="679" font-family="Arial, sans-serif" font-size="18" fill="#718279">Working estimate · to validate</text>
+
+  <line x1="545" y1="522" x2="600" y2="522" stroke="#17a875" stroke-width="4" marker-end="url(#arrow)"/>
+
+  <rect x="620" y="320" width="430" height="405" rx="28" fill="#ffffff" stroke="#8fd0b1" stroke-width="2" filter="url(#shadow)"/>
+  <rect x="620" y="320" width="430" height="13" rx="7" fill="#0f8060"/>
+  <text x="660" y="390" font-family="Arial, sans-serif" font-size="25" font-weight="800" letter-spacing="2" fill="#0f8060">SAM</text>
+  <text x="660" y="470" font-family="Arial, sans-serif" font-size="68" font-weight="800" fill="#10231b">2,000</text>
+  <text x="660" y="520" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#273b31">Estimated mini-football players</text>
+  <text x="660" y="558" font-family="Arial, sans-serif" font-size="23" fill="#52675d">in core target districts</text>
+  <line x1="660" y1="598" x2="1010" y2="598" stroke="#e2eee7" stroke-width="2"/>
+  <text x="660" y="644" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#0f8060">SERVICEABLE AVAILABLE MARKET</text>
+  <text x="660" y="679" font-family="Arial, sans-serif" font-size="18" fill="#718279">Working estimate · district scope to validate</text>
+
+  <line x1="1070" y1="522" x2="1125" y2="522" stroke="#17a875" stroke-width="4" marker-end="url(#arrow)"/>
+
+  <rect x="1145" y="320" width="360" height="405" rx="28" fill="#101a18" filter="url(#shadow)"/>
+  <rect x="1145" y="320" width="360" height="13" rx="7" fill="#34d399"/>
+  <text x="1185" y="390" font-family="Arial, sans-serif" font-size="25" font-weight="800" letter-spacing="2" fill="#62e0ae">SOM</text>
+  <text x="1185" y="470" font-family="Arial, sans-serif" font-size="68" font-weight="800" fill="#ffffff">300</text>
+  <text x="1185" y="520" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#ffffff">Monthly active users</text>
+  <text x="1185" y="558" font-family="Arial, sans-serif" font-size="23" fill="#b3c6bc">target in the first 12 months</text>
+  <line x1="1185" y1="598" x2="1465" y2="598" stroke="#30453c" stroke-width="2"/>
+  <text x="1185" y="644" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#62e0ae">SERVICEABLE OBTAINABLE MARKET</text>
+  <text x="1185" y="679" font-family="Arial, sans-serif" font-size="18" fill="#b3c6bc">Operating target · validate in pilot</text>
+
+  <rect x="95" y="775" width="1410" height="62" rx="16" fill="#d9eee3"/>
+  <circle cx="128" cy="806" r="8" fill="#159a6c"/>
+  <text x="151" y="814" font-family="Arial, sans-serif" font-size="20" fill="#29483a">TAM and SAM are player estimates. SOM is a monthly active-user target, so the measures are labeled separately.</text>
+</svg>
