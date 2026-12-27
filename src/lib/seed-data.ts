@@ -192,10 +192,7 @@ export const BAKU_DISTRICTS = [
   'Nərimanov',
   'Xətai',
   'Yasamal',
-  'Səbail',
-  'Nəsimi',
   'Binəqədi',
   'Nizami',
   'Sabunçu',
-  'Xəzər',
 ];

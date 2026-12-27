@@ -303,6 +303,7 @@ export function LandingPageClient({
   }, []);
 
   const filteredMatches = matches.filter((m) => {
+    if (m.status !== 'open' && m.status !== 'full') return false;
     const matchDate = m.match_date || getBakuDate(m.day === 'tomorrow' ? 1 : 0);
     const matchTime = m.time.slice(0, 5);
     const kickoff = new Date(`${matchDate}T${matchTime}:00+04:00`).getTime();
