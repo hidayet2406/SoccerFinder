@@ -173,6 +173,7 @@ export function LandingPageClient({
   const [createPrice, setCreatePrice] = useState('12');
   const [createState, setCreateState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [deleteMatchLoading, setDeleteMatchLoading] = useState(false);
+  const [deleteMatchConfirmOpen, setDeleteMatchConfirmOpen] = useState(false);
   const [createFeedback, setCreateFeedback] = useState<string | null>(null);
 
   useEffect(() => {
@@ -446,12 +447,6 @@ export function LandingPageClient({
 
   const handleDeleteMatch = async () => {
     if (!editingMatch) return;
-    const confirmed = window.confirm(lang === 'en'
-      ? 'Delete this game? This cannot be undone.'
-      : lang === 'ru'
-        ? 'Удалить эту игру? Это действие нельзя отменить.'
-        : 'Bu oyunu silmək istədiyinizə əminsiniz? Bu əməliyyat geri qaytarılmır.');
-    if (!confirmed) return;
     setDeleteMatchLoading(true);
     setCreateFeedback(null);
     try {
@@ -465,6 +460,7 @@ export function LandingPageClient({
       }
       setMatches((current) => current.filter((match) => match.id !== editingMatch.id));
       setEditingMatch(null);
+      setDeleteMatchConfirmOpen(false);
       setCreateOpen(false);
       setCreateState('idle');
     } catch {
@@ -1866,7 +1862,7 @@ export function LandingPageClient({
 
             <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
               {editingMatch && (
-                <button type="button" onClick={() => void handleDeleteMatch()} disabled={deleteMatchLoading}
+                <button type="button" onClick={() => { setCreateFeedback(null); setDeleteMatchConfirmOpen(true); }} disabled={deleteMatchLoading}
                   className="rounded-full bg-red-500/10 px-4 py-2.5 text-sm font-semibold text-red-500 disabled:opacity-50">
                   {deleteMatchLoading ? (lang === 'en' ? 'Deleting…' : lang === 'ru' ? 'Удаление…' : 'Silinir…') : (lang === 'en' ? 'Delete game' : lang === 'ru' ? 'Удалить игру' : 'Oyunu sil')}
                 </button>
@@ -1908,6 +1904,23 @@ export function LandingPageClient({
           </form>
         </div>
       </div>
+      {deleteMatchConfirmOpen && editingMatch && (
+        <div className="modal-overlay fixed inset-0 z-[90] flex items-center justify-center p-4" role="presentation">
+          <div className="surface-card w-full max-w-sm rounded-3xl p-6" role="dialog" aria-modal="true" aria-labelledby="deleteMatchTitle">
+            <h3 id="deleteMatchTitle" className="t-ink text-lg font-bold">Bu oyunu silmek isteyirsiniz?</h3>
+            <p className="t-muted mt-2 text-sm">Bu emeliyyati geri qaytarmaq mumkun deyil.</p>
+            {createFeedback && <p role="alert" className="mt-3 text-sm text-red-500">{createFeedback}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setDeleteMatchConfirmOpen(false)} className="t-muted rounded-full px-4 py-2 text-sm">
+                Legv et
+              </button>
+              <button type="button" onClick={() => void handleDeleteMatch()} disabled={deleteMatchLoading} className="rounded-full bg-red-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+                {deleteMatchLoading ? 'Silinir...' : 'Oyunu sil'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

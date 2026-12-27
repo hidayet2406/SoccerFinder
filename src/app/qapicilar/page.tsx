@@ -27,6 +27,8 @@ export default function GoalkeepersPage() {
   const [regError, setRegError] = useState<string | null>(null);
   const [regLoading, setRegLoading] = useState(false);
   const [profileReady, setProfileReady] = useState(false);
+  const [editingListing, setEditingListing] = useState<GoalkeeperListing | null>(null);
+  const [listingToDelete, setListingToDelete] = useState<GoalkeeperListing | null>(null);
   const [deletingListingId, setDeletingListingId] = useState<string | null>(null);
   const [listingFeedback, setListingFeedback] = useState<string | null>(null);
 
@@ -57,7 +59,14 @@ export default function GoalkeepersPage() {
     loadListings(districtFilter);
   }, [districtFilter]);
 
-  const openRegister = async () => {
+  const openRegister = async (listing: GoalkeeperListing | null = null) => {
+    setEditingListing(listing);
+    if (!listing) {
+      setDistrict('Nerimanov');
+      setPrice('15');
+      setAvailableTimes('19:00 - 23:00');
+      setExperience('');
+    }
     setRegError(null);
     setProfileReady(false);
     setShowRegister(true);
@@ -81,6 +90,12 @@ export default function GoalkeepersPage() {
       }
       setDisplayName(profile.full_name.trim());
       setPhone(profile.phone);
+      if (listing) {
+        setDistrict(listing.district);
+        setPrice(String(listing.price_per_match));
+        setAvailableTimes(listing.available_times);
+        setExperience(listing.experience || '');
+      }
       setProfileReady(true);
     } catch {
       setRegError('Could not load profile details. Try again.');
@@ -101,8 +116,8 @@ export default function GoalkeepersPage() {
 
     setRegLoading(true);
     try {
-      const res = await fetch('/api/goalkeepers', {
-        method: 'POST',
+      const res = await fetch(editingListing ? `/api/goalkeepers/${editingListing.id}` : '/api/goalkeepers', {
+        method: editingListing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           display_name: displayName.trim(),
@@ -118,7 +133,10 @@ export default function GoalkeepersPage() {
         setRegError(data.error || 'Xəta baş verdi.');
         return;
       }
-      setListings((prev) => [data.listing, ...prev]);
+      setListings((prev) => editingListing
+        ? prev.map((item) => item.id === editingListing.id ? data.listing : item)
+        : [data.listing, ...prev]);
+      setEditingListing(null);
       setShowRegister(false);
       setDisplayName('');
       setExperience('');
@@ -130,9 +148,9 @@ export default function GoalkeepersPage() {
     }
   };
 
-  const handleDeleteListing = async (listing: GoalkeeperListing) => {
-    if (!user || user.id !== listing.user_id || deletingListingId) return;
-    if (!window.confirm(`Delete your goalkeeper listing for ${listing.display_name}?`)) return;
+  const handleDeleteListing = async () => {
+    const listing = listingToDelete;
+    if (!listing || !user || user.id !== listing.user_id || deletingListingId) return;
 
     setDeletingListingId(listing.id);
     setListingFeedback(null);
@@ -144,6 +162,7 @@ export default function GoalkeepersPage() {
         return;
       }
       setListings((prev) => prev.filter((item) => item.id !== listing.id));
+      setListingToDelete(null);
     } catch {
       setListingFeedback('Could not delete the listing. Try again.');
     } finally {
@@ -304,25 +323,34 @@ export default function GoalkeepersPage() {
                     <div className="t-muted text-[11px]">oyun / yerində ödənilir</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    {user?.id === gk.user_id && (
+                    {user?.id === gk.user_id ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => void openRegister(gk)}
+                          className="btn-fill btn-fill-emerald rounded-full px-3 py-2 text-xs font-semibold"
+                        >
+                          Redakte et
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setListingToDelete(gk)}
+                          disabled={deletingListingId === gk.id}
+                          aria-label="Elani sil"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-500 disabled:opacity-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />Sil
+                        </button>
+                      </>
+                    ) : (
                       <button
                         type="button"
-                        onClick={() => void handleDeleteListing(gk)}
-                        disabled={deletingListingId === gk.id}
-                        aria-label="Delete my listing"
-                        className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-500 disabled:opacity-50"
+                        onClick={() => { setBookingGk(gk); setBookFeedback(null); }}
+                        className="btn-fill btn-fill-emerald rounded-full px-4 py-2 text-xs font-semibold"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        {deletingListingId === gk.id ? 'Deleting...' : 'Delete'}
+                        Sifaris et
                       </button>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => { setBookingGk(gk); setBookFeedback(null); }}
-                      className="btn-fill btn-fill-emerald rounded-full px-4 py-2 text-xs font-semibold"
-                    >
-                      Sifaris et
-                    </button>
                   </div>
                 </div>
               </div>
@@ -345,7 +373,7 @@ export default function GoalkeepersPage() {
           >
             ✕
           </button>
-          <h3 className="t-ink text-xl font-bold">Qapıçı kimi qeydiyyatdan keç</h3>
+          <h3 className="t-ink text-xl font-bold">{editingListing ? "Qapici elanini redakte et" : "Qapici kimi qeydiyyatdan kec"}</h3>
           <form onSubmit={handleRegisterSubmit} className="mt-5 space-y-3.5">
             <input
               type="text"
@@ -412,11 +440,27 @@ export default function GoalkeepersPage() {
               disabled={regLoading || !user || !profileReady}
               className="btn-fill btn-fill-emerald w-full rounded-full py-3 text-sm font-semibold"
             >
-              {regLoading ? 'Saxlanılır...' : 'Elanı paylaş'}
+              {regLoading ? 'Saxlanir...' : editingListing ? 'Deyisiklikleri saxla' : 'Elani paylas'}
             </button>
           </form>
         </div>
       </div>
+
+      {listingToDelete && (
+        <div className="modal-overlay fixed inset-0 z-[90] flex items-center justify-center p-4" role="presentation">
+          <div className="surface-card w-full max-w-sm rounded-3xl p-6" role="dialog" aria-modal="true" aria-labelledby="deleteGkTitle">
+            <h3 id="deleteGkTitle" className="t-ink text-lg font-bold">Qapici elanini sil?</h3>
+            <p className="t-muted mt-2 text-sm">Bu elani silsen, ona bagli sifarisler de silinecek.</p>
+            {listingFeedback && <p role="alert" className="mt-3 text-sm text-red-500">{listingFeedback}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => { setListingToDelete(null); setListingFeedback(null); }} className="t-muted rounded-full px-4 py-2 text-sm">Legv et</button>
+              <button type="button" onClick={() => void handleDeleteListing()} disabled={deletingListingId !== null} className="rounded-full bg-red-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+                {deletingListingId ? 'Silinir...' : 'Elani sil'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Book Goalkeeper Modal */}
       <div
@@ -432,7 +476,7 @@ export default function GoalkeepersPage() {
           >
             ✕
           </button>
-          <h3 className="t-ink text-xl font-bold">Qapıçı sifariş et: {bookingGk?.display_name}</h3>
+          <h3 className="t-ink text-xl font-bold">Qapici sifaris et: {bookingGk?.display_name}</h3>
           <form onSubmit={handleBookSubmit} className="mt-5 space-y-3.5">
             <div className="grid grid-cols-2 gap-3">
               <input
