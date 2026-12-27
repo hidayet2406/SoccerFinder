@@ -69,16 +69,27 @@ export async function POST(request: Request) {
     );
   }
 
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('full_name, phone')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (profileError) return NextResponse.json({ error: profileError.message }, { status: 500 });
+  if (!profile?.full_name?.trim() || !profile.phone) {
+    return NextResponse.json({ error: 'Complete your profile with your name and phone number before posting.' }, { status: 400 });
+  }
+
   const { data, error } = await supabase
     .from('goalkeeper_listings')
     .insert({
       user_id: user.id,
-      display_name: parsed.data.display_name,
+      display_name: profile.full_name.trim(),
       district: parsed.data.district,
       price_per_match: parsed.data.price_per_match,
       available_times: parsed.data.available_times,
       experience: parsed.data.experience || null,
-      phone: parsed.data.phone,
+      phone: profile.phone,
       is_active: true,
     })
     .select('*')

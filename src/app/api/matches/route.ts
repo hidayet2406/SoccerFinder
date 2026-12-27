@@ -110,7 +110,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { venue, district, format, required_skill_level, role_counts, needed_count, time, price, urgent, match_date, pitch_id } = parsed.data;
+  const { venue, district, format, required_skill_level, role_counts, needed_count, time, price, match_date, pitch_id } = parsed.data;
   const today = getBakuDate();
   if (match_date < today) return NextResponse.json({ error: 'Oyun tarixi keçmiş tarix ola bilməz.' }, { status: 400 });
   if (match_date === today) {
@@ -155,7 +155,7 @@ export async function POST(request: Request) {
       max_players: maxPlayers,
       filled_players: maxPlayers - needed_count,
       price_per_player: price,
-      is_urgent: urgent,
+      is_urgent: match_date === today,
       status: 'open',
       amenities: ['4G Süni Ot', 'LED'],
       organizer_id: user.id,

@@ -171,7 +171,6 @@ export function LandingPageClient({
   const [createTime, setCreateTime] = useState(() => getBakuTimeAfter(15));
   const [createDate, setCreateDate] = useState(() => getBakuDate());
   const [createPrice, setCreatePrice] = useState('12');
-  const [createUrgent, setCreateUrgent] = useState(true);
   const [createState, setCreateState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [deleteMatchLoading, setDeleteMatchLoading] = useState(false);
   const [createFeedback, setCreateFeedback] = useState<string | null>(null);
@@ -326,7 +325,6 @@ export function LandingPageClient({
     setCreateDate(match.match_date || getBakuDate());
     setCreateTime(match.time.slice(0, 5));
     setCreatePrice(String(match.price));
-    setCreateUrgent(match.urgent);
     setCreateFeedback(null);
     setCreateState('idle');
     setCreateOpen(true);
@@ -631,7 +629,6 @@ export function LandingPageClient({
       match_date: createDate,
       time: createTime.trim(),
       price: Number(createPrice) || 12,
-      urgent: createUrgent,
     };
 
     if (usingSupabase) {
@@ -683,7 +680,7 @@ export function LandingPageClient({
         roles: createRoles,
         roleCounts: createRoleCounts,
         price: payload.price,
-        urgent: createUrgent,
+        urgent: createDate === getBakuDate(),
         filled: max - Number(createNeededCount),
         max,
         amenities: ['4G Süni Ot', 'LED'],
@@ -1855,21 +1852,6 @@ export function LandingPageClient({
                 </div>
               </div>
             </div>
-
-            <label className="t-bg-soft t-border flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-2.5">
-              <span className="t-ink text-xs font-semibold">{t.field_urgent_toggle}</span>
-              <button
-                id="createUrgentSwitch"
-                type="button"
-                role="switch"
-                aria-checked={createUrgent}
-                onClick={() => setCreateUrgent((v) => !v)}
-                className="spring-switch"
-                aria-label="Təcili"
-              >
-                <span className="spring-switch-knob" />
-              </button>
-            </label>
 
             {createFeedback && (
               <div className="rounded-xl bg-red-500/15 px-3.5 py-2.5 text-xs font-semibold text-red-500">

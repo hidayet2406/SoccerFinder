@@ -13,7 +13,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const parsed = createMatchSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || 'Validasiya xətası.' }, { status: 400 });
   const { id } = await params;
-  const { venue, district, format, required_skill_level, role_counts, needed_count, time, price, urgent, match_date } = parsed.data;
+  const { venue, district, format, required_skill_level, role_counts, needed_count, time, price, match_date } = parsed.data;
   const today = getBakuDate();
   if (match_date < today) return NextResponse.json({ error: 'Oyun tarixi keçmiş tarix ola bilməz.' }, { status: 400 });
   if (match_date === today) {
@@ -30,7 +30,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     venue, district, format, required_skill_level, match_date, start_time: time, day_label: day,
     needed_role: roles[0], needed_roles: roles, needed_role_counts: role_counts,
     needed_count, max_players: maxPlayers, filled_players: Math.max(0, maxPlayers - needed_count),
-    price_per_player: price, is_urgent: urgent, status: 'open',
+    price_per_player: price, is_urgent: match_date === today, status: 'open',
   }).eq('id', id).eq('organizer_id', user.id).select('*').maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!data) return NextResponse.json({ error: 'Oyun tapılmadı və ya onu dəyişmək icazəniz yoxdur.' }, { status: 404 });

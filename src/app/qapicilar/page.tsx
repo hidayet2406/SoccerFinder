@@ -6,10 +6,11 @@ import { Shield, MapPin, Clock, Plus } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { useApp } from '@/components/AppProviders';
 import { BAKU_DISTRICTS } from '@/lib/seed-data';
+import { formatAzerbaijanPhoneLocal } from '@/lib/azerbaijan-phone';
 import type { GoalkeeperListing } from '@/lib/types';
 
 export default function GoalkeepersPage() {
-  const { user, supabaseReady } = useApp();
+  const { user, authLoading, supabaseReady } = useApp();
 
   const [listings, setListings] = useState<GoalkeeperListing[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,6 +26,7 @@ export default function GoalkeepersPage() {
   const [phone, setPhone] = useState('');
   const [regError, setRegError] = useState<string | null>(null);
   const [regLoading, setRegLoading] = useState(false);
+  const [profileReady, setProfileReady] = useState(false);
 
   // Book GK Modal
   const [bookingGk, setBookingGk] = useState<GoalkeeperListing | null>(null);
@@ -52,6 +54,36 @@ export default function GoalkeepersPage() {
   useEffect(() => {
     loadListings(districtFilter);
   }, [districtFilter]);
+
+  const openRegister = async () => {
+    setRegError(null);
+    setProfileReady(false);
+    setShowRegister(true);
+    if (authLoading) return;
+    if (!supabaseReady) {
+      setRegError('Supabase is not ready.');
+      return;
+    }
+    if (!user) {
+      setRegError('Elan paylasmaq ucun evvelce hesabiniza daxil olun.');
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/profile');
+      const data = await response.json();
+      const profile = data.profile;
+      if (!response.ok || !profile?.full_name?.trim() || !profile?.phone) {
+        setRegError('Elan ucun ad ve telefon nomresini profilinizde tamamlayin.');
+        return;
+      }
+      setDisplayName(profile.full_name.trim());
+      setPhone(profile.phone);
+      setProfileReady(true);
+    } catch {
+      setRegError('Could not load profile details. Try again.');
+    }
+  };
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -157,7 +189,8 @@ export default function GoalkeepersPage() {
           </div>
           <button
             type="button"
-            onClick={() => { setRegError(null); setShowRegister(true); }}
+            disabled={authLoading}
+            onClick={() => void openRegister()}
             className="btn-fill btn-fill-emerald inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold"
           >
             <Plus className="h-4 w-4" />
@@ -276,7 +309,7 @@ export default function GoalkeepersPage() {
               type="text"
               required
               value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
+              readOnly
               placeholder="Ad və soyad"
               className="t-bg-soft t-border t-ink w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
             />
@@ -310,8 +343,8 @@ export default function GoalkeepersPage() {
             <input
               type="tel"
               required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              value={phone ? `+994 ${formatAzerbaijanPhoneLocal(phone)}` : ''}
+              readOnly
               placeholder="Telefon (+994 50 ...)"
               className="t-bg-soft t-border t-ink w-full rounded-xl border px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
             />
@@ -325,14 +358,16 @@ export default function GoalkeepersPage() {
             {regError && (
               <div className="rounded-xl bg-red-500/15 px-3 py-2 text-xs font-semibold text-red-500">
                 {regError}{' '}
-                {!user && supabaseReady && (
-                  <Link href="/login?next=/qapicilar" className="underline">Giriş et →</Link>
-                )}
+                {!user && supabaseReady ? (
+                  <Link href="/login?next=/qapicilar" className="underline">Hesaba daxil ol</Link>
+                ) : user ? (
+                  <Link href="/profile" className="underline">Profile kec</Link>
+                ) : null}
               </div>
             )}
             <button
               type="submit"
-              disabled={regLoading}
+              disabled={regLoading || !user || !profileReady}
               className="btn-fill btn-fill-emerald w-full rounded-full py-3 text-sm font-semibold"
             >
               {regLoading ? 'Saxlanılır...' : 'Elanı paylaş'}

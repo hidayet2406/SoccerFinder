@@ -24,7 +24,6 @@ export const createMatchSchema = z.object({
     .trim()
     .regex(/^([01]?\d|2[0-3]):[0-5]\d$/, 'Saat formatı SS:DD olmalıdır (məs: 21:30)'),
   price: z.coerce.number().int().min(1, 'Qiymət müsbət olmalıdır').max(500),
-  urgent: z.boolean().default(true),
   pitch_id: z.string().uuid().optional().nullable(),
 });
 
