@@ -78,6 +78,7 @@ export function Navbar({ onOpenCreate, minimal = false }: NavbarProps) {
     en: { pitchesBooking: 'Pitch booking', keepers: 'Urgent goalkeeper', profile: 'My profile', auth: 'Sign in / Register', signIn: 'Sign in', notifications: 'Notifications', readAll: 'Mark all as read', noNotifications: 'No new notifications.', reserve: 'Book now', menu: 'Menu', language: 'Choose language', theme: 'Change theme', nav: 'Main navigation', submenu: 'Submenu' },
     ru: { pitchesBooking: 'Бронирование поля', keepers: 'Срочно нужен вратарь', profile: 'Мой профиль', auth: 'Вход / Регистрация', signIn: 'Войти', notifications: 'Уведомления', readAll: 'Прочитать все', noNotifications: 'Нет новых уведомлений.', reserve: 'Забронировать', menu: 'Меню', language: 'Выбор языка', theme: 'Сменить тему', nav: 'Основная навигация', submenu: 'Подменю' },
   }[lang];
+  const contactLabel = lang === 'en' ? 'Contact' : lang === 'ru' ? 'Контакты' : 'Əlaqə';
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [megaType, setMegaType] = useState<'matches' | 'pitches' | null>(null);
@@ -241,7 +242,7 @@ export function Navbar({ onOpenCreate, minimal = false }: NavbarProps) {
                 onClick={() => { setMegaType(null); setContactOpen((open) => !open); }}
                 className="t-muted inline-flex items-center rounded-full px-4 py-2 text-sm font-medium transition hover:bg-emerald-500/10 hover:text-emerald-500"
               >
-                Contact
+                {contactLabel}
               </button>
               {contactOpen && (
                 <div className="surface-card absolute right-0 top-full z-[70] mt-2 min-w-64 rounded-2xl p-2 shadow-xl">
@@ -481,7 +482,7 @@ export function Navbar({ onOpenCreate, minimal = false }: NavbarProps) {
             <span>{t.cta_create}</span>
           </button>
           <div className="t-border mt-4 border-t pt-4">
-            <h2 className="t-muted text-xs font-semibold uppercase tracking-wider">Contact</h2>
+            <h2 className="t-muted text-xs font-semibold uppercase tracking-wider">{contactLabel}</h2>
             <div className="mt-2 flex flex-col gap-1">
               <a href="mailto:soccerfinder1@gmail.com" className="mobile-link t-ink rounded-xl px-3 py-2 text-sm hover:bg-emerald-500/10">
                 soccerfinder1@gmail.com
