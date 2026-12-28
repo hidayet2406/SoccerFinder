@@ -84,6 +84,7 @@ export function Navbar({ onOpenCreate, minimal = false }: NavbarProps) {
   const [megaStyle, setMegaStyle] = useState<React.CSSProperties>({});
   const [notifOpen, setNotifOpen] = useState(false);
   const [featuredMatch, setFeaturedMatch] = useState<FeaturedMatch | null>(null);
+  const [contactOpen, setContactOpen] = useState(false);
 
   const megaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const megaContentRef = useRef<HTMLDivElement | null>(null);
@@ -233,6 +234,26 @@ export function Navbar({ onOpenCreate, minimal = false }: NavbarProps) {
             >
               {t.nav_guide}
             </Link>
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={contactOpen}
+                onClick={() => { setMegaType(null); setContactOpen((open) => !open); }}
+                className="t-muted inline-flex items-center rounded-full px-4 py-2 text-sm font-medium transition hover:bg-emerald-500/10 hover:text-emerald-500"
+              >
+                Contact
+              </button>
+              {contactOpen && (
+                <div className="surface-card absolute right-0 top-full z-[70] mt-2 min-w-64 rounded-2xl p-2 shadow-xl">
+                  <a href="mailto:soccerfinder1@gmail.com" className="mobile-link t-ink block rounded-xl px-3 py-2.5 text-sm hover:bg-emerald-500/10">
+                    soccerfinder1@gmail.com
+                  </a>
+                  <a href="tel:+994503110477" className="mobile-link t-ink block rounded-xl px-3 py-2.5 text-sm hover:bg-emerald-500/10">
+                    +994 50 311 04 77
+                  </a>
+                </div>
+              )}
+            </div>
           </nav>
 
           {/* Right Controls: AZ/EN/RU Pill + Spring Theme Toggle + Notifications/Auth + "+ Yarat" CTA */}
