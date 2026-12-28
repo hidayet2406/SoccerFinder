@@ -459,6 +459,17 @@ export function Navbar({ onOpenCreate, minimal = false }: NavbarProps) {
             </svg>
             <span>{t.cta_create}</span>
           </button>
+          <div className="t-border mt-4 border-t pt-4">
+            <h2 className="t-muted text-xs font-semibold uppercase tracking-wider">Contact</h2>
+            <div className="mt-2 flex flex-col gap-1">
+              <a href="mailto:soccerfinder1@gmail.com" className="mobile-link t-ink rounded-xl px-3 py-2 text-sm hover:bg-emerald-500/10">
+                soccerfinder1@gmail.com
+              </a>
+              <a href="tel:+994503110477" className="mobile-link t-ink rounded-xl px-3 py-2 text-sm hover:bg-emerald-500/10">
+                +994 50 311 04 77
+              </a>
+            </div>
+          </div>
         </div>
       </header>
 
